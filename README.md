@@ -191,7 +191,8 @@ flowchart TD
 - **RAG & Vector Database:** LangChain, ChromaDB, `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
 - **Reranker:** `sentence-transformers` Cross-Encoder (`ms-marco-MiniLM-L-6-v2`) / Cohere Rerank API
 - **QA Automation:** Pytest (22 automated test cases)
-- **LLM Evaluation:** Custom IR metrics, token F1 correctness, Promptfoo integration
+- **External Evaluation & Red Teaming:** [Promptfoo Test Suite Repository](https://github.com/Saimadhavakumar/Promptfoo) (Independent HTTP test harness)
+- **LLM Evaluation:** Custom IR metrics, token F1 correctness, claim-level Faithfulness scoring
 - **AI Security:** Real-time data leakage regex scanner, adversarial red team suite
 - **Backend & Delivery:** FastAPI, Uvicorn, Streamlit, GitHub Actions CI/CD
 

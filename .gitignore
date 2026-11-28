@@ -16,6 +16,8 @@ data/models/
 reports/*
 !reports/.gitkeep
 
+promptfoo_repo/
+
 .pytest_cache/
 .coverage
 htmlcov/
