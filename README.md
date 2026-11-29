@@ -4,7 +4,7 @@
 > An industry-grade platform to evaluate, test, monitor, and secure Retrieval-Augmented Generation (RAG) applications against retrieval failures, hallucinations, prompt injection attacks, sensitive data leakage, and regressions.
 
 [![Python Version](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python)](https://www.python.org/)
-[![Pytest Tests](https://img.shields.io/badge/Pytest-22%2F22%20Passed-success?logo=pytest)](https://docs.pytest.org/)
+[![Pytest Tests](https://img.shields.io/badge/Pytest-27%2F27%20Passed-success?logo=pytest)](https://docs.pytest.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-1.0.0-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit)](https://streamlit.io/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-orange)](https://www.trychroma.com/)
@@ -80,11 +80,11 @@ graph TB
 
 ```mermaid
 flowchart LR
-    A["Raw PDF Files<br>(data/documents/)"] --> B["PyPDFLoader<br>Text Extraction"]
+    A["Raw PDF Files<br>(data/documents/ or /ingest/upload)"] --> B["PyPDFLoader<br>Recursive + Fault-Tolerant Extraction"]
     B --> C["Metadata Preservation<br>(source, page_number)"]
     C --> D["Recursive Character Text Splitter<br>(800 chars / 150 overlap)"]
-    D --> E["Deterministic Chunk ID Generation<br>(MD5 hash content + page)"]
-    E --> F["Batch Embedding Generation<br>(384-dimensional dense vectors)"]
+    D --> E["Per-Page Deterministic Chunk IDs<br>(source_page_localIdx_MD5)"]
+    E --> F["Batched Embedding Generation<br>(384-d vectors, batch_size=200)"]
     F --> G[("ChromaDB Persistent Store<br>(HNSW Vector Index)")]
 ```
 
@@ -190,7 +190,7 @@ flowchart TD
 - **Core:** Python 3.11+, Pydantic v2, `python-dotenv`
 - **RAG & Vector Database:** LangChain, ChromaDB, `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
 - **Reranker:** `sentence-transformers` Cross-Encoder (`ms-marco-MiniLM-L-6-v2`) / Cohere Rerank API
-- **QA Automation:** Pytest (22 automated test cases)
+- **QA Automation:** Pytest (27 automated test cases)
 - **External Evaluation & Red Teaming:** [Promptfoo Test Suite Repository](https://github.com/Saimadhavakumar/Promptfoo) (Independent HTTP test harness)
 - **LLM Evaluation:** Custom IR metrics, token F1 correctness, claim-level Faithfulness scoring
 - **AI Security:** Real-time data leakage regex scanner, adversarial red team suite
@@ -223,9 +223,34 @@ copy .env.example .env
 
 ---
 
+## 📂 Uploading & Ingesting PDFs (Single or 30–40+ Batch)
+
+RAGGuard supports recursive PDF loading, per-file error isolation (corrupt/image-only PDFs are skipped without aborting the batch), per-page deterministic chunk IDs, and batched ChromaDB upserts (`batch_size=200`):
+
+1. **Multi-PDF Upload via FastAPI Swagger (`POST /api/v1/ingest/upload`):**
+   - Start FastAPI (`uvicorn app.api.main:app --reload`) and open `http://127.0.0.1:8000/docs`.
+   - Expand **`POST /api/v1/ingest/upload`** → **Try it out** → select PDFs → **Execute**.
+   - Or upload an entire folder of 30–40 PDFs in one request from PowerShell:
+     ```powershell
+     $files = Get-ChildItem "C:\path\to\pdfs\*.pdf"
+     $args = @("-X", "POST", "http://127.0.0.1:8000/api/v1/ingest/upload")
+     foreach ($f in $files) { $args += @("-F", "files=@$($f.FullName);type=application/pdf") }
+     curl.exe @args
+     ```
+2. **Directory Ingest via FastAPI (`POST /api/v1/ingest`):**
+   - Pass a server folder path using forward slashes `/` (e.g., `{"directory": "data/documents"}`).
+3. **Multi-PDF Upload via Streamlit Dashboard:**
+   - Open the sidebar → **Upload & Index PDFs** → select multiple PDFs (`Ctrl+A`) → click **Ingest Document(s)** (indexes only the newly uploaded files).
+4. **CLI Bulk Ingestion:**
+   ```cmd
+   python -m app.rag.vector_store
+   ```
+
+---
+
 ## 🧪 Execution & Verification Commands
 
-### Run Full Pytest Test Suite (22 Tests)
+### Run Full Pytest Test Suite (27 Tests)
 ```cmd
 pytest
 ```
@@ -266,6 +291,19 @@ streamlit run dashboard\app.py
 uvicorn app.api.main:app --reload
 ```
 *(Access interactive Swagger API docs at `http://127.0.0.1:8000/docs`).*
+
+| Endpoint | Method | Purpose |
+| :--- | :--- | :--- |
+| `/` | `GET` | Service health check |
+| `/api/v1/ingest` | `POST` | Recursively load & index PDFs from a local directory |
+| `/api/v1/ingest/upload` | `POST` | Upload & index one or more PDFs via `multipart/form-data` |
+| `/api/v1/query` | `POST` | Execute two-stage RAG retrieval, reranking & generation |
+| `/api/v1/evaluate` | `POST` | Run RAG evaluation metrics across benchmark queries |
+| `/api/v1/red-team` | `POST` | Run adversarial prompt injection & data leakage audit |
+| `/api/v1/regression` | `POST` | Compare current run against Golden Baseline |
+| `/api/v1/reports/generate` | `POST` | Run full audit, quality gate, and save JSON/HTML reports |
+| `/api/v1/reports/latest` | `GET` | Retrieve latest generated JSON report |
+| `/api/v1/human-approval` | `POST` | Record human sign-off in `data/audit_log.json` |
 
 ---
 
