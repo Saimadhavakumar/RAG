@@ -86,22 +86,47 @@ if st.sidebar.button("⚡ Run Full QA & Security Audit", use_container_width=Tru
 
 st.sidebar.divider()
 st.sidebar.subheader("📂 Document Management")
-with st.sidebar.expander("Upload & Index New PDF", expanded=False):
-    uploaded_file = st.file_uploader("Select PDF file:", type=["pdf"])
-    if uploaded_file is not None:
-        if st.button("📥 Ingest Document", use_container_width=True):
+with st.sidebar.expander("Upload & Index PDFs", expanded=False):
+    uploaded_files = st.file_uploader(
+        "Select PDF file(s):",
+        type=["pdf"],
+        accept_multiple_files=True,
+    )
+    if uploaded_files:
+        if st.button("📥 Ingest Document(s)", use_container_width=True):
             save_dir = Path("data/documents")
             save_dir.mkdir(parents=True, exist_ok=True)
-            saved_path = save_dir / uploaded_file.name
-            with open(saved_path, "wb") as f:
-                f.write(uploaded_file.getbuffer())
-            with st.spinner(f"Ingesting {uploaded_file.name} into ChromaDB..."):
-                from app.rag.ingestion import load_documents, split_documents
+            with st.spinner(f"Ingesting {len(uploaded_files)} PDF(s) into ChromaDB..."):
+                from app.rag.ingestion import load_single_pdf, split_documents
                 from app.rag.vector_store import index_documents
-                raw_docs = load_documents(str(save_dir))
-                chunks = split_documents(raw_docs)
-                indexed_count = index_documents(chunks)
-                st.success(f"Successfully processed {len(raw_docs)} PDFs ({len(chunks)} chunks indexed)!")
+
+                all_pages = []
+                succeeded = []
+                failed = []
+
+                for uploaded_file in uploaded_files:
+                    safe_name = Path(uploaded_file.name).name
+                    saved_path = save_dir / safe_name
+                    try:
+                        with open(saved_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                        pages = load_single_pdf(str(saved_path))
+                        if not pages:
+                            failed.append(f"{safe_name}: no extractable text")
+                            continue
+                        all_pages.extend(pages)
+                        succeeded.append(safe_name)
+                    except Exception as err:
+                        failed.append(f"{safe_name}: {err}")
+
+                if all_pages:
+                    chunks = split_documents(all_pages)
+                    indexed_count = index_documents(chunks)
+                    st.success(
+                        f"Indexed {len(succeeded)} PDF(s) ({len(all_pages)} pages, {indexed_count} chunks)!"
+                    )
+                if failed:
+                    st.warning("Skipped files:\n- " + "\n- ".join(failed))
 
 st.sidebar.divider()
 st.sidebar.caption("RAGGuard AI v3.0 | Industrial QA Automation")

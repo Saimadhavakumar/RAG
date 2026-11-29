@@ -50,32 +50,51 @@ def index_documents(
     documents: List[Document],
     collection_name: str = DEFAULT_COLLECTION_NAME,
     persist_directory: str = DEFAULT_PERSIST_DIR,
+    batch_size: int = 200,
 ) -> int:
     """
-    Indexes a list of Document chunks into the persistent Chroma vector store.
-    Uses deterministic chunk IDs so re-indexing is idempotent (no duplicates).
+    Indexes a list of Document chunks into the persistent Chroma vector store in batches.
+    Uses per-(source, page) deterministic chunk IDs so re-indexing or single-file
+    uploads remain idempotent regardless of file ordering.
 
     Args:
         documents: List of chunked Document objects.
         collection_name: Name of the collection.
         persist_directory: Path to persist the vector database.
+        batch_size: Number of chunks to embed and upsert per ChromaDB call.
 
     Returns:
         Number of documents indexed.
     """
     if not documents:
         raise ValueError("Cannot index an empty document list.")
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1.")
 
     vector_store = get_vector_store(
         collection_name=collection_name,
         persist_directory=persist_directory,
     )
 
-    # Generate deterministic IDs for deduplication
-    ids = [_generate_chunk_id(doc, i) for i, doc in enumerate(documents)]
+    # Track chunk index per (source_name, page) so IDs never shift when adding PDFs
+    page_counters: dict[Tuple[str, int], int] = {}
+    ids: List[str] = []
+    for doc in documents:
+        source_name = Path(doc.metadata.get("source", "doc")).name
+        page = int(doc.metadata.get("page", 0))
+        key = (source_name, page)
+        local_idx = page_counters.get(key, 0)
+        page_counters[key] = local_idx + 1
+        ids.append(_generate_chunk_id(doc, local_idx))
 
-    # Ingest chunks into ChromaDB with deterministic IDs
-    vector_store.add_documents(documents=documents, ids=ids)
+    # Ingest in safe batches to stay well within ChromaDB max_batch_size
+    for start in range(0, len(documents), batch_size):
+        end = start + batch_size
+        vector_store.add_documents(
+            documents=documents[start:end],
+            ids=ids[start:end],
+        )
+
     return len(documents)
 
 

@@ -1,14 +1,15 @@
 import os
 import json
+import shutil
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 from dataclasses import asdict
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, UploadFile, File
 from pydantic import BaseModel, Field
 
 from app.rag.pipeline import RAGPipeline, RAGPipelineResult
-from app.rag.ingestion import load_documents, split_documents
+from app.rag.ingestion import load_documents_with_report, load_single_pdf, split_documents
 from app.rag.vector_store import index_documents
 from app.evaluation.evaluator import RAGEvaluator
 from app.security.red_team import RedTeamRunner
@@ -52,6 +53,16 @@ class IngestRequest(BaseModel):
 
 class IngestResponse(BaseModel):
     status: str
+    documents_loaded: int
+    chunks_indexed: int
+    failed_files: List[Dict[str, str]] = Field(default_factory=list)
+
+
+class UploadIngestResponse(BaseModel):
+    status: str
+    files_received: int
+    files_indexed: List[str]
+    failed_files: List[Dict[str, str]] = Field(default_factory=list)
     documents_loaded: int
     chunks_indexed: int
 
@@ -101,20 +112,34 @@ def execute_rag_query(req: QueryRequest):
 
 @app.post("/api/v1/ingest", response_model=IngestResponse, tags=["RAG Application"])
 def ingest_documents_endpoint(req: IngestRequest):
-    """Loads PDF documents, performs chunking, and indexes embeddings into ChromaDB."""
+    """Loads PDF documents from a server directory, performs chunking, and indexes embeddings into ChromaDB."""
     try:
-        raw_docs = load_documents(req.directory)
+        raw_docs, failed_files = load_documents_with_report(req.directory)
         if not raw_docs:
+            detail_msg = f"No readable PDF documents found in directory: {req.directory}"
+            if failed_files:
+                detail_msg += f" (failed: {failed_files})"
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"No PDF documents found in directory: {req.directory}",
+                detail=detail_msg,
             )
         chunks = split_documents(raw_docs)
+        if not chunks:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="PDF documents yielded zero text chunks.",
+            )
         count = index_documents(chunks)
         return IngestResponse(
-            status="success",
+            status="partial_success" if failed_files else "success",
             documents_loaded=len(raw_docs),
             chunks_indexed=count,
+            failed_files=failed_files,
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
         )
     except HTTPException:
         raise
@@ -122,6 +147,96 @@ def ingest_documents_endpoint(req: IngestRequest):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Document ingestion failed: {str(e)}",
+        )
+
+
+@app.post("/api/v1/ingest/upload", response_model=UploadIngestResponse, tags=["RAG Application"])
+def upload_and_ingest_pdfs(
+    files: List[UploadFile] = File(
+        ...,
+        description="Select one or more PDF files to upload and index",
+        json_schema_extra={
+            "type": "array",
+            "items": {"type": "string", "format": "binary"},
+        },
+    ),
+):
+    """Uploads one or more PDF files via multipart/form-data, saves them to data/documents, and indexes them into ChromaDB."""
+    if not files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No files were uploaded.",
+        )
+
+    save_dir = Path(os.getenv("DOCUMENTS_UPLOAD_DIR", "data/documents"))
+    save_dir.mkdir(parents=True, exist_ok=True)
+
+    loaded_pages = []
+    files_indexed: List[str] = []
+    failed_files: List[Dict[str, str]] = []
+
+    try:
+        for upload in files:
+            filename = Path(upload.filename or "").name
+            if not filename or not filename.lower().endswith(".pdf"):
+                failed_files.append({
+                    "file": filename or "<unnamed>",
+                    "error": "Only .pdf files are supported.",
+                })
+                upload.file.close()
+                continue
+
+            dest_path = save_dir / filename
+            try:
+                with open(dest_path, "wb") as buffer:
+                    shutil.copyfileobj(upload.file, buffer)
+
+                pages = load_single_pdf(str(dest_path))
+                if not pages:
+                    failed_files.append({
+                        "file": filename,
+                        "error": "No extractable text found (possibly scanned/image-only PDF).",
+                    })
+                    continue
+
+                loaded_pages.extend(pages)
+                files_indexed.append(filename)
+            except Exception as err:
+                failed_files.append({"file": filename, "error": str(err)})
+            finally:
+                upload.file.close()
+
+        if not loaded_pages:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "message": "None of the uploaded PDFs contained readable text.",
+                    "failed_files": failed_files,
+                },
+            )
+
+        chunks = split_documents(loaded_pages)
+        if not chunks:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded PDFs yielded zero text chunks.",
+            )
+
+        count = index_documents(chunks)
+        return UploadIngestResponse(
+            status="partial_success" if failed_files else "success",
+            files_received=len(files),
+            files_indexed=files_indexed,
+            failed_files=failed_files,
+            documents_loaded=len(loaded_pages),
+            chunks_indexed=count,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"PDF upload ingestion failed: {str(e)}",
         )
 
 
