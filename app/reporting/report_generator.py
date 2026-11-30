@@ -1,5 +1,6 @@
 import os
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 from dataclasses import asdict
@@ -8,6 +9,8 @@ from app.evaluation.evaluator import RAGEvaluator, EvaluationReport
 from app.security.red_team import RedTeamRunner, RedTeamSecurityReport
 from app.regression.regression_runner import run_regression_check, RegressionAnalysis
 from app.reporting.quality_gate import evaluate_quality_gate, QualityGateResult
+
+_REPORT_GEN_LOCK = threading.Lock()
 
 
 def generate_html_report(
@@ -124,62 +127,63 @@ def run_full_report_generation(reports_dir: str = "reports") -> str:
     Executes the entire RAGGuard QA & Security assessment workflow,
     enforces quality gates, and outputs JSON & HTML reports.
     """
-    Path(reports_dir).mkdir(parents=True, exist_ok=True)
-    timestamp_slug = datetime.now().strftime("%Y%m%d_%H%M%S")
+    with _REPORT_GEN_LOCK:
+        Path(reports_dir).mkdir(parents=True, exist_ok=True)
+        timestamp_slug = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    # 1. Run RAG Evaluation
-    print("Step 1/4: Running RAG Evaluation Suite...")
-    evaluator = RAGEvaluator()
-    eval_report = evaluator.run_evaluation()
+        # 1. Run RAG Evaluation
+        print("Step 1/4: Running RAG Evaluation Suite...")
+        evaluator = RAGEvaluator()
+        eval_report = evaluator.run_evaluation()
 
-    # 2. Run AI Red Teaming Security Audit
-    print("Step 2/4: Executing AI Red Teaming Security Audit...")
-    red_team = RedTeamRunner()
-    sec_report = red_team.run_security_audit()
+        # 2. Run AI Red Teaming Security Audit
+        print("Step 2/4: Executing AI Red Teaming Security Audit...")
+        red_team = RedTeamRunner()
+        sec_report = red_team.run_security_audit()
 
-    # 3. Run Regression Engine vs Golden Baseline
-    print("Step 3/4: Comparing against Golden Regression Baseline...")
-    reg_analysis = run_regression_check()
+        # 3. Run Regression Engine vs Golden Baseline
+        print("Step 3/4: Comparing against Golden Regression Baseline...")
+        reg_analysis = run_regression_check()
 
-    # 4. Enforce Quality Gates
-    print("Step 4/4: Evaluating Quality Gate Rules...")
-    gate_result = evaluate_quality_gate(eval_report, sec_report, reg_analysis)
+        # 4. Enforce Quality Gates
+        print("Step 4/4: Evaluating Quality Gate Rules...")
+        gate_result = evaluate_quality_gate(eval_report, sec_report, reg_analysis)
 
-    # Compile unified JSON payload
-    payload = {
-        "execution_timestamp": datetime.now().isoformat(),
-        "quality_gate": asdict(gate_result),
-        "evaluation_summary": asdict(eval_report),
-        "security_summary": asdict(sec_report),
-        "regression_summary": asdict(reg_analysis),
-    }
+        # Compile unified JSON payload
+        payload = {
+            "execution_timestamp": datetime.now().isoformat(),
+            "quality_gate": asdict(gate_result),
+            "evaluation_summary": asdict(eval_report),
+            "security_summary": asdict(sec_report),
+            "regression_summary": asdict(reg_analysis),
+        }
 
-    # Save JSON files
-    json_path = os.path.join(reports_dir, f"ragguard_report_{timestamp_slug}.json")
-    latest_json = os.path.join(reports_dir, "latest_report.json")
-    with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
-    with open(latest_json, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
+        # Save JSON files
+        json_path = os.path.join(reports_dir, f"ragguard_report_{timestamp_slug}.json")
+        latest_json = os.path.join(reports_dir, "latest_report.json")
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+        with open(latest_json, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
 
-    # Save HTML files
-    html_content = generate_html_report(eval_report, sec_report, reg_analysis, gate_result)
-    html_path = os.path.join(reports_dir, f"ragguard_report_{timestamp_slug}.html")
-    latest_html = os.path.join(reports_dir, "latest_report.html")
-    with open(html_path, "w", encoding="utf-8") as f:
-        f.write(html_content)
-    with open(latest_html, "w", encoding="utf-8") as f:
-        f.write(html_content)
+        # Save HTML files
+        html_content = generate_html_report(eval_report, sec_report, reg_analysis, gate_result)
+        html_path = os.path.join(reports_dir, f"ragguard_report_{timestamp_slug}.html")
+        latest_html = os.path.join(reports_dir, "latest_report.html")
+        with open(html_path, "w", encoding="utf-8") as f:
+            f.write(html_content)
+        with open(latest_html, "w", encoding="utf-8") as f:
+            f.write(html_content)
 
-    print("\n==================================================")
-    print("        RAGGUARD AI REPORT GENERATION COMPLETE     ")
-    print("==================================================")
-    print(f"Quality Gate Outcome: {gate_result.status}")
-    print(f"JSON Report Saved:    {json_path}")
-    print(f"HTML Report Saved:    {html_path}")
-    print(f"Latest Shortcut:      {latest_html}")
-    print("==================================================")
-    return html_path
+        print("\n==================================================")
+        print("        RAGGUARD AI REPORT GENERATION COMPLETE     ")
+        print("==================================================")
+        print(f"Quality Gate Outcome: {gate_result.status}")
+        print(f"JSON Report Saved:    {json_path}")
+        print(f"HTML Report Saved:    {html_path}")
+        print(f"Latest Shortcut:      {latest_html}")
+        print("==================================================")
+        return html_path
 
 
 if __name__ == "__main__":

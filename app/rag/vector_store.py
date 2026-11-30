@@ -1,6 +1,7 @@
 import os
 import hashlib
-from typing import List, Optional, Tuple
+import threading
+from typing import List, Optional, Tuple, Dict
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -12,6 +13,9 @@ load_dotenv()
 
 DEFAULT_COLLECTION_NAME = "ragguard_docs"
 DEFAULT_PERSIST_DIR = os.getenv("CHROMA_PERSIST_DIRECTORY", "data/chroma_db")
+
+_VECTOR_STORE_LOCK = threading.Lock()
+_VECTOR_STORE_CACHE: Dict[Tuple[str, str], Chroma] = {}
 
 
 def _generate_chunk_id(doc: Document, idx: int) -> str:
@@ -28,6 +32,8 @@ def get_vector_store(
 ) -> Chroma:
     """
     Initializes and returns a persistent Chroma vector store instance.
+    Thread-safe and cached per (collection_name, resolved persist_directory)
+    to prevent ChromaDB SharedSystemClient / RustBindingsAPI race conditions.
 
     Args:
         collection_name: Name of the Chroma collection.
@@ -36,14 +42,24 @@ def get_vector_store(
     Returns:
         Chroma vector store instance.
     """
-    embedding_model = get_embedding_model()
-    Path(persist_directory).mkdir(parents=True, exist_ok=True)
+    resolved_dir = str(Path(persist_directory).resolve())
+    cache_key = (collection_name, resolved_dir)
 
-    return Chroma(
-        collection_name=collection_name,
-        embedding_function=embedding_model,
-        persist_directory=persist_directory,
-    )
+    with _VECTOR_STORE_LOCK:
+        cached = _VECTOR_STORE_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+
+        embedding_model = get_embedding_model()
+        Path(resolved_dir).mkdir(parents=True, exist_ok=True)
+
+        store = Chroma(
+            collection_name=collection_name,
+            embedding_function=embedding_model,
+            persist_directory=resolved_dir,
+        )
+        _VECTOR_STORE_CACHE[cache_key] = store
+        return store
 
 
 def index_documents(

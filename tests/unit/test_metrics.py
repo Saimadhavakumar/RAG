@@ -67,6 +67,19 @@ def test_faithfulness_handles_refusal():
     assert len(unsupported) == 0
 
 
+def test_faithfulness_ignores_source_citations():
+    context = "DevOps is a collaboration between Development and IT Operations to deliver software faster."
+    answer = (
+        "DevOps is a collaboration between Development and IT Operations to deliver software faster.\n\n"
+        "**Sources**\n"
+        "- [Source: Devops unit-3.pdf, Page: 2]\n"
+        "- [Source: Devops unit-3.pdf, Page: 1]"
+    )
+    score, unsupported = calculate_faithfulness(answer, context)
+    assert score == 1.0
+    assert len(unsupported) == 0
+
+
 def test_answer_correctness():
     generated = "Continuous integration automates code builds and automated testing."
     truth = "Continuous integration automates code builds and automated testing."

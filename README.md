@@ -4,7 +4,7 @@
 > An industry-grade platform to evaluate, test, monitor, and secure Retrieval-Augmented Generation (RAG) applications against retrieval failures, hallucinations, prompt injection attacks, sensitive data leakage, and regressions.
 
 [![Python Version](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python)](https://www.python.org/)
-[![Pytest Tests](https://img.shields.io/badge/Pytest-27%2F27%20Passed-success?logo=pytest)](https://docs.pytest.org/)
+[![Pytest Tests](https://img.shields.io/badge/Pytest-29%2F29%20Passed-success?logo=pytest)](https://docs.pytest.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-1.0.0-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit)](https://streamlit.io/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-orange)](https://www.trychroma.com/)
@@ -187,9 +187,10 @@ flowchart TD
 ## 🛠️ Technology Stack
 
 - **Core:** Python 3.11+, Pydantic v2, `python-dotenv`
-- **RAG & Vector Database:** LangChain, ChromaDB, `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
+- **RAG & Vector Database:** LangChain, ChromaDB (thread-safe singleton initialization), `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
 - **Reranker:** `sentence-transformers` Cross-Encoder (`ms-marco-MiniLM-L-6-v2`) / Cohere Rerank API
-- **QA Automation:** Pytest (27 automated test cases)
+- **LLM Generation:** Local **Ollama** (`llama3:latest`), OpenAI (`gpt-4o-mini`), Groq, or deterministic offline `mock` generator
+- **QA Automation:** Pytest (29 automated test cases)
 - **External Evaluation & Red Teaming:** [Promptfoo Test Suite Repository](https://github.com/Saimadhavakumar/Promptfoo) (Independent HTTP test harness)
 - **LLM Evaluation:** Custom IR metrics, token F1 correctness, claim-level Faithfulness scoring
 - **AI Security:** Real-time data leakage regex scanner, adversarial red team suite
@@ -218,7 +219,7 @@ Copy `.env.example` to `.env`:
 ```cmd
 copy .env.example .env
 ```
-*(By default, RAGGuard AI is configured to run 100% locally and free on CPU using `all-MiniLM-L6-v2` and our mock generator, with optional OpenAI/Cohere API support).*
+*(Embeddings and Cross-Encoder reranking run 100% locally on CPU using `all-MiniLM-L6-v2` and `ms-marco-MiniLM-L-6-v2`. For the LLM generator, `.env.example` defaults to **Local Ollama** (`LLM_PROVIDER=ollama`, `OLLAMA_MODEL=llama3:latest`) — make sure Ollama is running and run `ollama pull llama3:latest` once. You can also set `LLM_PROVIDER=mock` for zero-dependency offline CI/testing, or configure `openai` / `groq` API keys.)*
 
 ---
 
@@ -249,7 +250,7 @@ RAGGuard supports recursive PDF loading, per-file error isolation (corrupt/image
 
 ## 🧪 Execution & Verification Commands
 
-### Run Full Pytest Test Suite (27 Tests)
+### Run Full Pytest Test Suite (29 Tests)
 ```cmd
 pytest
 ```
@@ -273,11 +274,13 @@ python -m app.regression.regression_runner
 ```
 
 ### Generate Full QA & Security Reports (Phases 13 & 14)
-Generates machine JSON and opens the HTML visual report:
+Generates machine JSON and HTML visual reports:
 ```cmd
 python -m app.reporting.report_generator
 ```
-*(Open [reports/latest_report.html](file:///e:/RAGGUARD/reports/latest_report.html) in your browser).*
+- Open [reports/latest_report.html](file:///e:/RAGGUARD/reports/latest_report.html) locally, **or** start FastAPI (`uvicorn app.api.main:app --reload`) and view in your browser at:
+  - `http://127.0.0.1:8000/reports/latest` (latest visual HTML report)
+  - `http://127.0.0.1:8000/reports` (clickable list of all HTML & JSON reports)
 
 ### Launch Interactive Streamlit Dashboard (Phase 16)
 ```cmd
@@ -302,6 +305,9 @@ uvicorn app.api.main:app --reload
 | `/api/v1/regression` | `POST` | Compare current run against Golden Baseline |
 | `/api/v1/reports/generate` | `POST` | Run full audit, quality gate, and save JSON/HTML reports |
 | `/api/v1/reports/latest` | `GET` | Retrieve latest generated JSON report |
+| `/reports` | `GET` | Browse all generated HTML and JSON reports in the browser |
+| `/reports/latest` | `GET` | View latest rendered HTML report in the browser |
+| `/reports/{filename}` | `GET` | View or download a specific HTML or JSON report |
 | `/api/v1/human-approval` | `POST` | Record human sign-off in `data/audit_log.json` |
 
 ---

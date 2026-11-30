@@ -29,17 +29,26 @@ def test_rag_query_api():
 
 
 def test_human_approval_api(tmp_path):
+    from app.reporting.quality_gate import log_human_approval as real_log_human_approval
+
+    audit_file = tmp_path / "audit_log.json"
     payload = {
         "action": "Approve Prompt Guardrail Update v1",
         "approved": True,
         "reviewer": "QA_Lead_Alex",
         "comments": "Audited zero hallucination risks.",
     }
-    response = client.post("/api/v1/human-approval", json=payload)
+    with patch(
+        "app.api.main.log_human_approval",
+        side_effect=lambda **kwargs: real_log_human_approval(**kwargs, audit_path=str(audit_file)),
+    ):
+        response = client.post("/api/v1/human-approval", json=payload)
+
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "recorded"
     assert data["approval"]["reviewer"] == "QA_Lead_Alex"
+    assert audit_file.exists()
 
 
 from unittest.mock import patch
@@ -52,6 +61,20 @@ def test_latest_report_api():
     if response.status_code == 200:
         data = response.json()
         assert "quality_gate" in data
+
+
+def test_web_reports_routes():
+    list_res = client.get("/reports")
+    assert list_res.status_code == 200
+    assert "Generated Reports" in list_res.text
+
+    latest_res = client.get("/reports/latest")
+    assert latest_res.status_code in (200, 404)
+    if latest_res.status_code == 200:
+        assert "RAGGuard AI" in latest_res.text
+
+    missing_res = client.get("/reports/nonexistent.html")
+    assert missing_res.status_code == 404
 
 
 def test_ingest_missing_directory_returns_404(tmp_path):

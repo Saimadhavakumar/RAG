@@ -131,11 +131,12 @@ def calculate_faithfulness(
     if not context_tokens:
         return 0.0, ["Context is empty; answer is entirely ungrounded"]
 
-    # Split answer into distinct statements / sentences
-    raw_sentences = [s.strip() for s in re.split(r"[.!?\n]", answer) if len(s.strip()) > 15]
+    # Strip inline/bulleted "[Source: ...]" citations before splitting sentences
+    cleaned_answer = re.sub(r"\[Source:[^\]]*\]", "", answer)
 
-    # Filter out citation lines like "[Source: Devops unit-3.pdf, Page: 24]"
-    claims = [s for s in raw_sentences if not s.startswith("[Source:")]
+    # Split answer into distinct statements / sentences
+    raw_sentences = [s.strip(" -*\t") for s in re.split(r"[.!?\n]", cleaned_answer)]
+    claims = [s for s in raw_sentences if len(s) > 15 and not s.lower().startswith("**sources")]
 
     if not claims:
         return 1.0, []

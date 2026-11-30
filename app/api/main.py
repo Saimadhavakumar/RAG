@@ -6,6 +6,7 @@ from pathlib import Path
 from dataclasses import asdict
 
 from fastapi import FastAPI, HTTPException, status, UploadFile, File
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.rag.pipeline import RAGPipeline, RAGPipelineResult
@@ -299,6 +300,50 @@ def get_latest_report():
         raise HTTPException(status_code=404, detail="No report found. Generate one first.")
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+@app.get("/reports", response_class=HTMLResponse, tags=["Reporting & Gates"])
+def list_web_reports():
+    """Lists all generated HTML and JSON reports as clickable links in the browser."""
+    reports_dir = Path("reports")
+    if not reports_dir.exists():
+        return "<h2>No reports generated yet.</h2>"
+
+    files = sorted(
+        [p.name for p in reports_dir.iterdir() if p.is_file() and p.suffix in (".html", ".json")],
+        reverse=True,
+    )
+    items = "".join(
+        f'<li><a href="/reports/{name}" style="color:#38bdf8;">{name}</a></li>'
+        for name in files
+    )
+    return (
+        "<!DOCTYPE html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px;'>"
+        "<h2>RAGGuard AI — Generated Reports</h2>"
+        "<p><a href='/reports/latest' style='color:#34d399;font-weight:bold;'>Open Latest HTML Report (/reports/latest)</a></p>"
+        f"<ul>{items}</ul></body></html>"
+    )
+
+
+@app.get("/reports/latest", tags=["Reporting & Gates"])
+def view_latest_html_report():
+    """Serves the latest generated HTML report directly in the browser."""
+    path = Path("reports/latest_report.html")
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="No HTML report found. Generate one first.")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/reports/{filename}", tags=["Reporting & Gates"])
+def view_named_report(filename: str):
+    """Serves a specific HTML or JSON report file from the reports directory."""
+    safe_name = Path(filename).name
+    reports_root = Path("reports").resolve()
+    target = (reports_root / safe_name).resolve()
+    if target.parent != reports_root or not target.is_file() or target.suffix not in (".html", ".json"):
+        raise HTTPException(status_code=404, detail="Report not found.")
+    media_type = "text/html" if target.suffix == ".html" else "application/json"
+    return FileResponse(target, media_type=media_type)
 
 
 @app.post("/api/v1/human-approval", tags=["Reporting & Gates"])
