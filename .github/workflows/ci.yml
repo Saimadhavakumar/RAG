@@ -26,11 +26,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Ingest Documents into ChromaDB
+        env:
+          LLM_PROVIDER: mock
+        run: |
+          python -m app.rag.vector_store
+
       - name: Run Pytest Test Suite
+        env:
+          LLM_PROVIDER: mock
         run: |
           pytest -v
 
       - name: Run RAG Evaluation, Red Team Audit & Quality Gate
+        env:
+          LLM_PROVIDER: mock
         run: |
           python -m app.reporting.report_generator
 
