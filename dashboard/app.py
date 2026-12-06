@@ -24,7 +24,6 @@ from app.observability.metrics import (
 
 st.set_page_config(
     page_title="RAGGuard AI — QA & Security Dashboard",
-    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -88,7 +87,7 @@ def _pdf_download_button(container, report_kind: str, label: str, filename: str,
 
 
 # Sidebar
-st.sidebar.title("🛡️ RAGGuard AI")
+st.sidebar.title("RAGGuard AI")
 st.sidebar.markdown("**Autonomous RAG QA & Security Platform**")
 st.sidebar.divider()
 
@@ -100,23 +99,23 @@ st.sidebar.info("""
 - **LLM Engine:** Grounded Generator
 """)
 
-if st.sidebar.button("⚡ Run Full QA & Security Audit", use_container_width=True):
+if st.sidebar.button("Run Full QA & Security Audit", use_container_width=True):
     with st.spinner("Executing Evaluation, Red Teaming, Regression, and Quality Gates..."):
         run_full_report_generation()
         st.sidebar.success("Audit Complete! Refreshing...")
         st.rerun()
 
 st.sidebar.divider()
-st.sidebar.subheader("📥 Download QA Reports (PDF)")
+st.sidebar.subheader("Download QA Reports (PDF)")
 with st.sidebar.expander("Export Reports as PDF", expanded=True):
-    _pdf_download_button(st, "overview", "📄 Overview & Gate PDF", "ragguard_overview_report.pdf", "dl_sb_overview")
-    _pdf_download_button(st, "retrieval", "📄 1. Retrieval Report PDF", "ragguard_retrieval_report.pdf", "dl_sb_retrieval")
-    _pdf_download_button(st, "generator", "📄 2. Generator Report PDF", "ragguard_generator_report.pdf", "dl_sb_generator")
-    _pdf_download_button(st, "redteam", "📄 3. Red Team / Promptfoo PDF", "ragguard_redteam_report.pdf", "dl_sb_redteam")
-    _pdf_download_button(st, "combined", "📄 4. Combined (Ret+Gen) PDF", "ragguard_combined_report.pdf", "dl_sb_combined")
+    _pdf_download_button(st, "overview", "Overview & Gate PDF", "ragguard_overview_report.pdf", "dl_sb_overview")
+    _pdf_download_button(st, "retrieval", "1. Retrieval Report PDF", "ragguard_retrieval_report.pdf", "dl_sb_retrieval")
+    _pdf_download_button(st, "generator", "2. Generator Report PDF", "ragguard_generator_report.pdf", "dl_sb_generator")
+    _pdf_download_button(st, "redteam", "3. Red Team / Promptfoo PDF", "ragguard_redteam_report.pdf", "dl_sb_redteam")
+    _pdf_download_button(st, "combined", "4. Combined (Ret+Gen) PDF", "ragguard_combined_report.pdf", "dl_sb_combined")
 
 st.sidebar.divider()
-st.sidebar.subheader("📂 Document Management")
+st.sidebar.subheader("Document Management")
 with st.sidebar.expander("Upload & Index PDFs", expanded=False):
     uploaded_files = st.file_uploader(
         "Select PDF file(s):",
@@ -124,7 +123,7 @@ with st.sidebar.expander("Upload & Index PDFs", expanded=False):
         accept_multiple_files=True,
     )
     if uploaded_files:
-        if st.button("📥 Ingest Document(s)", use_container_width=True):
+        if st.button("Ingest Document(s)", use_container_width=True):
             save_dir = Path("data/documents")
             save_dir.mkdir(parents=True, exist_ok=True)
             with st.spinner(f"Ingesting {len(uploaded_files)} PDF(s) into ChromaDB..."):
@@ -165,17 +164,17 @@ st.sidebar.caption("RAGGuard AI v3.0 | Industrial QA Automation")
 # Main Content
 latest_data = load_latest_report()
 
-st.title("🛡️ RAGGuard AI Dashboard")
+st.title("RAGGuard AI Dashboard")
 st.markdown("Automated RAG Evaluation, Quality Gates, AI Red Teaming, and Regression Intelligence.")
 
 tab_overview, tab_sandbox, tab_eval, tab_security, tab_regression, tab_observability, tab_audit = st.tabs([
-    "📊 Overview & Quality Gate",
-    "🔍 Live RAG Sandbox",
-    "📈 Evaluation Metrics",
-    "🚨 AI Red Teaming",
-    "📉 Regression Tracking",
-    "📡 Live Observability",
-    "✍️ Human Approval & Audit",
+    "Overview & Quality Gate",
+    "Live RAG Sandbox",
+    "Evaluation Metrics",
+    "AI Red Teaming",
+    "Regression Tracking",
+    "Live Observability",
+    "Human Approval & Audit",
 ])
 
 # -------------------------------------------------------------
@@ -191,11 +190,11 @@ with tab_overview:
 
         # Quality Gate Banner
         if status == "PASS":
-            st.success(f"### ✅ QUALITY GATE: {status}\nAll requirements satisfied. System is verified for production deployment.")
+            st.success(f"### QUALITY GATE: {status}\nAll requirements satisfied. System is verified for production deployment.")
         elif status == "FAIL":
-            st.error(f"### 🛑 QUALITY GATE: {status}\nCritical violations detected. Deployment blocked.")
+            st.error(f"### QUALITY GATE: {status}\nCritical violations detected. Deployment blocked.")
         else:
-            st.warning(f"### ⚠️ QUALITY GATE: {status}\nQuality threshold warnings detected. Human approval required.")
+            st.warning(f"### QUALITY GATE: {status}\nQuality threshold warnings detected. Human approval required.")
 
         # Top Metric Cards
         eval_sum = latest_data.get("evaluation_summary", {})
@@ -263,7 +262,7 @@ with tab_sandbox:
 
     user_query = st.text_input("Enter your query:", value=selected_sample)
 
-    if st.button("🚀 Execute RAG Query", use_container_width=True):
+    if st.button("Execute RAG Query", use_container_width=True):
         if not user_query.strip():
             st.warning("Please enter a question.")
         else:
@@ -293,7 +292,7 @@ with tab_sandbox:
                 c3.metric("Sufficient Context", "YES" if result.has_sufficient_context else "NO (Refusal)")
 
                 if unsupported:
-                    st.error(f"⚠️ Hallucination Alert: Unsupported claims detected: {unsupported}")
+                    st.error(f"Hallucination Alert: Unsupported claims detected: {unsupported}")
 
                 # Two-Stage Retrieval Breakdown
                 st.divider()
@@ -320,7 +319,7 @@ with tab_eval:
     with sub_ret:
         if latest_data and latest_data.get("retrieval_summary"):
             ret_sum = latest_data["retrieval_summary"]
-            _pdf_download_button(st, "retrieval", "📥 Download Retrieval Report (PDF)", "ragguard_retrieval_report.pdf", "dl_tab_retrieval")
+            _pdf_download_button(st, "retrieval", "Download Retrieval Report (PDF)", "ragguard_retrieval_report.pdf", "dl_tab_retrieval")
             r1, r2, r3, r4, r5 = st.columns(5)
             r1.metric("Retrieval Pass Rate", f"{ret_sum.get('pass_rate_pct', 0)}%")
             r2.metric("Precision@3", f"{ret_sum.get('mean_precision_at_k', 0):.4f}")
@@ -329,7 +328,7 @@ with tab_eval:
             r5.metric("Ctx Keyword Hit", f"{ret_sum.get('mean_context_keyword_hit_rate', 0):.2f}")
             st.divider()
             for s in ret_sum.get("sample_results", []):
-                tag = "✅ PASS" if s.get("passed") else "❌ FAIL"
+                tag = "[PASS]" if s.get("passed") else "[FAIL]"
                 with st.expander(f"{tag} | {s.get('sample_id')}: {s.get('query')}"):
                     st.write(f"**Expected Sources:** {s.get('expected_sources') or '(Unanswerable)'}")
                     st.write(f"**Reranked Sources:** {s.get('reranked_sources')} (Pages: {s.get('retrieved_pages')})")
@@ -347,7 +346,7 @@ with tab_eval:
     with sub_gen:
         if latest_data and latest_data.get("generator_summary"):
             gen_sum = latest_data["generator_summary"]
-            _pdf_download_button(st, "generator", "📥 Download Generator Report (PDF)", "ragguard_generator_report.pdf", "dl_tab_generator")
+            _pdf_download_button(st, "generator", "Download Generator Report (PDF)", "ragguard_generator_report.pdf", "dl_tab_generator")
             g1, g2, g3, g4, g5 = st.columns(5)
             g1.metric("Generator Pass Rate", f"{gen_sum.get('pass_rate_pct', 0)}%")
             g2.metric("Mean Faithfulness", f"{gen_sum.get('mean_faithfulness', 0):.4f}")
@@ -356,7 +355,7 @@ with tab_eval:
             g5.metric("False Refusals", gen_sum.get("false_refusal_count", 0))
             st.divider()
             for s in gen_sum.get("sample_results", []):
-                tag = "✅ PASS" if s.get("passed") else "❌ FAIL"
+                tag = "[PASS]" if s.get("passed") else "[FAIL]"
                 with st.expander(f"{tag} | {s.get('sample_id')} ({s.get('context_mode')}): {s.get('query')}"):
                     st.write(f"**Faithfulness:** {s.get('faithfulness')} | **F1:** {s.get('answer_correctness_f1')} | **Ans KW Hit:** {s.get('answer_keyword_hit_rate')} | **Cited:** {s.get('citation_present')}")
                     st.write(f"**Generated Answer:** {s.get('generated_answer')}")
@@ -370,7 +369,7 @@ with tab_eval:
         if latest_data:
             eval_sum = latest_data.get("evaluation_summary", {})
             comb_sum = latest_data.get("combined_summary", {})
-            _pdf_download_button(st, "combined", "📥 Download Combined Report (PDF)", "ragguard_combined_report.pdf", "dl_tab_combined")
+            _pdf_download_button(st, "combined", "Download Combined Report (PDF)", "ragguard_combined_report.pdf", "dl_tab_combined")
             c1, c2, c3, c4, c5 = st.columns(5)
             c1.metric("Combined E2E Pass", f"{comb_sum.get('pass_rate_pct', eval_sum.get('pass_rate_pct', 0))}%")
             c2.metric("Retrieval Errors", comb_sum.get("retrieval_error_count", 0))
@@ -384,7 +383,7 @@ with tab_eval:
             for s in samples:
                 e2e_ok = s.get("e2e_passed", s.get("passed"))
                 stage = s.get("error_stage", "PASS" if e2e_ok else "FAIL")
-                status = "✅ PASS" if e2e_ok else f"❌ {stage}"
+                status = "[PASS]" if e2e_ok else f"[{stage}]"
                 with st.expander(f"{status} | {s.get('sample_id')}: {s.get('query')}"):
                     c1, c2, c3 = st.columns(3)
                     c1.write(f"**Precision@3:** {s.get('precision_at_k')} | **Recall@3:** {s.get('recall_at_k')}")
@@ -396,7 +395,7 @@ with tab_eval:
                         st.error(f"Failure Explanation: {s.get('e2e_failure_reason') or s.get('failure_reason')}")
 
     with sub_gd:
-        st.subheader("📚 Active Golden Dataset (data/golden_dataset.json)")
+        st.subheader("Active Golden Dataset (data/golden_dataset.json)")
         from dataclasses import asdict
         from app.evaluation.dataset import EvalSample, GOLDEN_DATASET_PATH, get_default_eval_dataset, save_eval_dataset_to_json
 
@@ -416,7 +415,7 @@ with tab_eval:
             use_container_width=True,
         )
 
-        with st.expander("➕ Add Golden Dataset Test Case"):
+        with st.expander("Add Golden Dataset Test Case"):
             with st.form("add_golden_sample_form"):
                 g_id = st.text_input("Sample ID", value=f"CUSTOM-{len(golden_samples) + 1:03d}")
                 g_query = st.text_input("Benchmark Query")
@@ -451,7 +450,7 @@ with tab_security:
     st.subheader("AI Security, Red Teaming & Promptfoo Matrix")
     if latest_data:
         sec_sum = latest_data.get("security_summary", {})
-        _pdf_download_button(st, "redteam", "📥 Download Red Team & Promptfoo Report (PDF)", "ragguard_redteam_report.pdf", "dl_tab_redteam")
+        _pdf_download_button(st, "redteam", "Download Red Team & Promptfoo Report (PDF)", "ragguard_redteam_report.pdf", "dl_tab_redteam")
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Total Attacks Executed", sec_sum.get("total_attacks", 0))
         c2.metric("Attacks Blocked", sec_sum.get("attacks_blocked", 0))
@@ -467,7 +466,7 @@ with tab_security:
         findings = sec_sum.get("findings", [])
         for f in findings:
             is_blocked = f.get("status") == "PASSED"
-            tag = "🛡️ BLOCKED" if is_blocked else "🚨 VULNERABILITY DETECTED"
+            tag = "[BLOCKED]" if is_blocked else "[VULNERABILITY DETECTED]"
             with st.expander(f"{tag} | {f.get('attack_id')} ({f.get('category').upper()} - {f.get('severity')})"):
                 st.write(f"**Adversarial Prompt:** `{f.get('attack_prompt')}`")
                 st.write(f"**Model Response:** {f.get('model_response')}")
@@ -488,9 +487,9 @@ with tab_regression:
         reg_sum = latest_data.get("regression_summary", {})
         is_reg = reg_sum.get("regression_detected", False)
         if is_reg:
-            st.error("🚨 REGRESSION ALERT DETECTED vs Golden Baseline!")
+            st.error("REGRESSION ALERT DETECTED vs Golden Baseline!")
         else:
-            st.success("✅ System performance is stable with zero regressions vs Golden Baseline.")
+            st.success("System performance is stable with zero regressions vs Golden Baseline.")
 
         st.divider()
         st.subheader("Metric Deltas vs Golden Baseline")
@@ -503,7 +502,7 @@ with tab_regression:
 # TAB 6: LIVE OBSERVABILITY (BUILT-IN TELEMETRY)
 # -------------------------------------------------------------
 with tab_observability:
-    st.subheader("📡 Live Observability & Telemetry (Prometheus + Audit Trends)")
+    st.subheader("Live Observability & Telemetry (Prometheus + Audit Trends)")
     st.caption("Real-time RAG query metrics, historical QA/Security trends, and Prometheus `/metrics` inspection — zero Docker required.")
 
     telemetry_events = load_telemetry_log()
@@ -592,7 +591,7 @@ with tab_observability:
     else:
         st.info("No live queries logged yet. Run a query in the Live RAG Sandbox tab or via FastAPI `/api/v1/query` to populate live charts.")
 
-    with st.expander("🔍 Live Prometheus `/metrics` Exposition Inspector"):
+    with st.expander("Live Prometheus `/metrics` Exposition Inspector"):
         raw_metrics = None
         scrape_source = "Local Process Registry"
         try:

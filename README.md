@@ -1,4 +1,4 @@
-# 🛡️ RAGGuard AI
+# RAGGuard AI
 
 > **Autonomous RAG Evaluation, QA Automation & Security Testing Platform**  
 > An industry-grade platform to evaluate, test, monitor, and secure Retrieval-Augmented Generation (RAG) applications against retrieval failures, hallucinations, prompt injection attacks, sensitive data leakage, and regressions.
@@ -11,7 +11,7 @@
 
 ---
 
-## 📌 Executive Summary & Problem Statement
+## Executive Summary & Problem Statement
 
 Traditional software testing relies heavily on deterministic expected outputs. Generative AI and RAG applications introduce entirely new testing challenges:
 
@@ -26,7 +26,7 @@ Traditional software testing relies heavily on deterministic expected outputs. G
 
 ---
 
-## 🏛️ System Architecture & Visual Dataflows
+## System Architecture & Visual Dataflows
 
 RAGGuard AI enforces strict architectural separation between **System A (Target RAG Application)** and **System B (QA & Security Testing Platform)**.
 
@@ -170,7 +170,7 @@ flowchart TD
 
 ---
 
-## 🚀 Key Differentiators
+## Key Differentiators
 
 | Capability | Basic RAG Demos | RAGGuard AI Platform |
 | :--- | :--- | :--- |
@@ -186,7 +186,7 @@ flowchart TD
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 - **Core:** Python 3.11+, Pydantic v2, `python-dotenv`
 - **RAG & Vector Database:** LangChain, ChromaDB (thread-safe singleton initialization), `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
@@ -202,7 +202,7 @@ flowchart TD
 
 ---
 
-## 📥 Quickstart & Setup (Windows CMD)
+## Quickstart & Setup (Windows CMD)
 
 ### 1. Clone & Activate Virtual Environment
 ```cmd
@@ -227,7 +227,7 @@ copy .env.example .env
 
 ---
 
-## 📂 Uploading & Ingesting PDFs (Single or 30–40+ Batch)
+## Uploading & Ingesting PDFs (Single or 30–40+ Batch)
 
 RAGGuard supports recursive PDF loading, per-file error isolation (corrupt/image-only PDFs are skipped without aborting the batch), per-page deterministic chunk IDs, and batched ChromaDB upserts (`batch_size=200`):
 
@@ -252,7 +252,7 @@ RAGGuard supports recursive PDF loading, per-file error isolation (corrupt/image
 
 ---
 
-## 🧪 Execution & Verification Commands
+## Execution & Verification Commands
 
 ### Run Full Pytest Test Suite (36 Tests)
 ```cmd
@@ -339,7 +339,7 @@ docker compose up -d
 
 ---
 
-## 📊 Complete Architecture Documentation
+## Complete Architecture Documentation
 
 Detailed sequence diagrams and dataflow charts are available in [docs/architecture/ARCHITECTURE.md](file:///e:/RAGGUARD/docs/architecture/ARCHITECTURE.md):
 1. Overall System Architecture

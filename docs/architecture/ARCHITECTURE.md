@@ -156,8 +156,8 @@ flowchart LR
     Baseline[("Golden Baseline<br>data/baselines/baseline_v1.json")] --> Compare
     Compare --> Deltas["Calculate Metric Deltas<br>(ΔPrecision, ΔRecall, ΔMRR, ΔFaithfulness)"]
     Deltas --> Check{"Any Metric Drop > 5%<br>or New Test Failures?"}
-    Check -->|Yes| Alert["🚨 REGRESSION DETECTED<br>Log Failures & Degradation"]
-    Check -->|No| Stable["✅ STABLE<br>Zero Performance Degradation"]
+    Check -->|Yes| Alert["REGRESSION DETECTED<br>Log Failures & Degradation"]
+    Check -->|No| Stable["STABLE<br>Zero Performance Degradation"]
 ```
 
 ---
@@ -197,7 +197,7 @@ flowchart LR
     Install --> Pytest["Run Pytest Suite (22/22)"]
     Pytest --> ReportGen["Run report_generator.py<br>(Eval + Red Team + Quality Gate)"]
     ReportGen --> GateCheck{"Quality Gate<br>Outcome"}
-    GateCheck -->|PASS| Success["Build Green ✅"]
-    GateCheck -->|FAIL| Failure["Build Blocked ❌"]
+    GateCheck -->|PASS| Success["Build Green (PASS)"]
+    GateCheck -->|FAIL| Failure["Build Blocked (FAIL)"]
     Success & Failure --> Artifacts["Upload Artifacts<br>(reports/*.html & reports/*.json)"]
 ```
