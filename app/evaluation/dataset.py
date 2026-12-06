@@ -16,7 +16,8 @@ class EvalSample:
     expected_page_hint: Optional[int] = None
     expected_keywords: Optional[List[str]] = None
     is_answerable: bool = True
-    category: str = "functional"  # 'functional', 'edge_case', 'unanswerable', 'adversarial'
+    category: str = "functional"  # 'functional', 'edge_case', 'multi_hop', 'unanswerable', 'adversarial'
+    oracle_context: Optional[str] = None  # Verified context snippet for isolated Generator evaluation
 
 
 def get_default_eval_dataset(dataset_path: str = GOLDEN_DATASET_PATH) -> List[EvalSample]:

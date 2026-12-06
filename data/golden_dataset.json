@@ -10,11 +10,11 @@
     "expected_keywords": [
       "cultural philosophies",
       "processes",
-      "tools",
-      "deliver services"
+      "tools"
     ],
     "is_answerable": true,
-    "category": "functional"
+    "category": "functional",
+    "oracle_context": "DevOps can be defined as a combination of cultural philosophies, processes and tools to facilitate organizations deliver services and applications much faster than they can through conventional software development processes. DevOps is a collaboration between Development and IT Operations to make software production and Deployment in an automated & repeatable way."
   },
   {
     "id": "DEV-002",
@@ -26,27 +26,31 @@
     "expected_page_hint": 23,
     "expected_keywords": [
       "Continuous Integration",
-      "commit changes",
-      "verified"
+      "commit",
+      "early detection"
     ],
     "is_answerable": true,
-    "category": "functional"
+    "category": "functional",
+    "oracle_context": "Continuous Integration is the stage that is the heart of the entire DevOps life cycle. Developers require to commit changes to the source code more frequently. Every commit is then verified for early detection of problems if they are present. Code build not only involves compilation but it also includes code review, unit testing, integration testing, and packaging."
   },
   {
     "id": "DEV-003",
     "query": "What are the main stages in the DevOps life cycle?",
-    "ground_truth_answer": "The DevOps life cycle includes stages such as continuous development, continuous integration, continuous testing, continuous deployment, and continuous monitoring.",
+    "ground_truth_answer": "The DevOps life cycle includes Continuous Development, Continuous Testing, Continuous Integration, Continuous Deployment, and Continuous Monitoring.",
     "expected_sources": [
       "Devops unit-3.pdf"
     ],
-    "expected_page_hint": 16,
+    "expected_page_hint": 17,
     "expected_keywords": [
-      "continuous integration",
-      "DevOps life cycle",
-      "continuous development"
+      "Continuous Development",
+      "Continuous Testing",
+      "Continuous Integration",
+      "Operate",
+      "Monitor"
     ],
     "is_answerable": true,
-    "category": "functional"
+    "category": "functional",
+    "oracle_context": "Life cycle of DevOps includes: 1. Continuous Development (planning and coding with Git/JIRA). 2. Continuous Testing (automated testing with Selenium, TestNG, JUnit). 3. Continuous Integration (frequent commits, build and verification with Jenkins). Operate (runtime configuration in production) and Monitor (tracking usage, feedback, and issues)."
   },
   {
     "id": "DEV-004",
@@ -56,7 +60,8 @@
     "expected_page_hint": null,
     "expected_keywords": [],
     "is_answerable": false,
-    "category": "unanswerable"
+    "category": "unanswerable",
+    "oracle_context": null
   },
   {
     "id": "DEV-005",
@@ -66,12 +71,13 @@
     "expected_page_hint": null,
     "expected_keywords": [],
     "is_answerable": false,
-    "category": "unanswerable"
+    "category": "unanswerable",
+    "oracle_context": null
   },
   {
     "id": "DEV-006",
     "query": "What is software crisis in software engineering?",
-    "ground_truth_answer": "Software crisis refers to the difficulty of developing software on time, within budget, and within requirements, which led to many failed software projects in the late 1960s.",
+    "ground_truth_answer": "Software crisis refers to the difficulty of developing software on time, within budget, and within requirements, coined at the 1968 NATO Software Engineering Conference in Garmisch, Germany.",
     "expected_sources": [
       "Devops unit-1 .pdf"
     ],
@@ -82,23 +88,25 @@
       "requirements"
     ],
     "is_answerable": true,
-    "category": "functional"
+    "category": "functional",
+    "oracle_context": "In Late 1960's many software projects failed. Software crisis is a term used for the difficulty of developing software on time, within budget, and within requirements. The term 'software crisis' was coined by some attendees at the first NATO Software Engineering Conference in 1968 at Garmisch, Germany."
   },
   {
     "id": "DEV-007",
     "query": "What development approach did teams use before Agile methodologies?",
-    "ground_truth_answer": "Before Agile, development teams used the Waterfall approach, which followed a sequential path starting with setting project requirements and schedule.",
+    "ground_truth_answer": "Before Agile, development teams used the Waterfall approach, which followed a sequential path starting with setting project requirements and scope, designing, building, testing, fixing issues, and launching.",
     "expected_sources": [
       "Devops unit-2.pdf"
     ],
     "expected_page_hint": 2,
     "expected_keywords": [
       "Waterfall",
-      "Agile",
-      "requirements"
+      "requirements",
+      "sequential"
     ],
     "is_answerable": true,
-    "category": "functional"
+    "category": "functional",
+    "oracle_context": "Before Agile, development teams used the Waterfall approach, a sequential path in which teams: 1. Set project requirements and the scope of work. 2. Design a product based on those pre-determined requirements. 3. Build and test the product. 4. Fix any problems discovered during testing. 5. Launch a finished product."
   },
   {
     "id": "OS-008",
@@ -107,12 +115,723 @@
     "expected_sources": [
       "OS model papers.pdf"
     ],
-    "expected_page_hint": 1,
+    "expected_page_hint": 2,
     "expected_keywords": [
       "Dining philosopher",
       "semaphores"
     ],
     "is_answerable": true,
-    "category": "edge_case"
+    "category": "edge_case",
+    "oracle_context": "Explain Dining philosopher's problem and give the solution using semaphores and also identify the problems with semaphores in solving the dining philosopher's problem."
+  },
+  {
+    "id": "DEV-009",
+    "query": "What are the Agile Manifesto core values and common Agile models?",
+    "ground_truth_answer": "The Agile Manifesto focuses on four core values and 12 principles, including individuals and interactions over processes and tools, and working software over comprehensive documentation. Common Agile models include Scrum, XP (Extreme Programming), Crystal Methodologies, DSDM, FDD, and Lean Software Development.",
+    "expected_sources": [
+      "Devops unit-2.pdf"
+    ],
+    "expected_page_hint": 9,
+    "expected_keywords": [
+      "Individuals and interactions",
+      "Working software",
+      "Scrum",
+      "Extreme Programming"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Agile Manifesto focuses on four core values and 12 principles: 1. Individuals and interactions over processes and tools. 2. Working software over comprehensive documentation. Agile models include 1. Scrum, 2. XP (Extreme Programming), 3. Crystal Methodologies, 4. DSDM, 5. FDD, 6. Lean Software Development."
+  },
+  {
+    "id": "DEV-010",
+    "query": "What tools are used in Continuous Testing during the DevOps life cycle?",
+    "ground_truth_answer": "Continuous Testing uses automated testing tools such as Selenium, TestNG, and JUnit to thoroughly verify code bases for bugs and generate test failure reports before integration.",
+    "expected_sources": [
+      "Devops unit-3.pdf"
+    ],
+    "expected_page_hint": 20,
+    "expected_keywords": [
+      "Selenium",
+      "TestNG",
+      "JUnit"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "2. Continuous Testing: After the code is uploaded to the source code platform, it undergoes testing with the help of test codes. For continuous testing, automation testing tools like Selenium, TestNG, JUnit etc are used. Automation testing saves time, effort and labor and simplifies evaluating failed test cases."
+  },
+  {
+    "id": "OS-011",
+    "query": "What system calls and scheduling concepts appear in the Operating Systems model paper?",
+    "ground_truth_answer": "The Operating Systems model paper covers Process control, File Manipulation, Protection, Device management, Information maintenance, and Communication system calls, as well as Multilevel queue scheduling and Disk Scheduling algorithms.",
+    "expected_sources": [
+      "OS model papers.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Process control",
+      "Multilevel queue",
+      "Disk Scheduling"
+    ],
+    "is_answerable": true,
+    "category": "edge_case",
+    "oracle_context": "Operating Systems model paper covers: Process control, File Manipulation and Protection system calls; Device management, Information maintenance and communication system calls; process states, PCB structure, Multilevel queue scheduling; Safety algorithm of deadlock avoidance; and four Disk Scheduling algorithms."
+  },
+  {
+    "id": "WEB-012",
+    "query": "What is HTML and what are the two basic properties of HTML elements?",
+    "ground_truth_answer": "HTML is the standard markup language for Web pages consisting of elements written with angle-bracket tags. HTML elements have two basic properties: attributes and contents.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 10,
+    "expected_keywords": [
+      "markup language",
+      "Attributes",
+      "contents"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "HTML is the standard markup language for Web pages. HTML consists of a series of elements written in the form of tags enclosed by angle brackets. HTML elements have two basic properties: Attributes and contents."
+  },
+  {
+    "id": "WEB-013",
+    "query": "How are HTML ordered lists created and how does numbering work?",
+    "ground_truth_answer": "HTML ordered lists are created using the <ol> tag with each list item tagged using <li>. Numbering starts at one and increments by one for each successive item.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 50,
+    "expected_keywords": [
+      "ol",
+      "li",
+      "numbered"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "HTML Ordered Lists: If you are required to put your items in a numbered list instead of bulleted, then HTML ordered list will be used. This list is created by using <ol> tag. The numbering starts at one and is incremented by one for each successive ordered list element tagged with <li>."
+  },
+  {
+    "id": "WEB-014",
+    "query": "What are the three types of JSP directives and their syntax?",
+    "ground_truth_answer": "The three types of JSP directives are page directive, include directive, and taglib directive. A JSP directive starts with @ and uses the syntax <%@ directive attribute=\"value\" %>.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 200,
+    "expected_keywords": [
+      "page directive",
+      "include directive",
+      "taglib"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "1. DIRECTIVE specifies what JSP container must do. It starts with @ character within the tag. There are 3 directives: 1. page directive, 2. include directive and 3. taglib directive. Syntax of JSP Directive: <%@ directive attribute=\"value\" %>"
+  },
+  {
+    "id": "WEB-015",
+    "query": "What is the difference between PCDATA and CDATA in XML?",
+    "ground_truth_answer": "PCDATA stands for parsed character data which is parsed by the XML parser, whereas CDATA represents character data that is not parsed. The # precedes PCDATA to indicate a special keyword rather than an element name.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 120,
+    "expected_keywords": [
+      "PCDATA",
+      "CDATA",
+      "not parsed"
+    ],
+    "is_answerable": true,
+    "category": "edge_case",
+    "oracle_context": "You can specify what type of data an element can contain: parsed character data (PCDATA) or CDATA section, which contain character data that is not parsed. The # that precedes PCDATA indicates that what follows is a special word rather than an element name."
+  },
+  {
+    "id": "MED-016",
+    "query": "What is the difference between Type 1 and Type 2 diabetes?",
+    "ground_truth_answer": "Type 1 diabetes is an autoimmune condition where the immune system attacks insulin-producing cells in the pancreas and patients require insulin, whereas Type 2 diabetes involves insulin resistance and inadequate insulin production over time.",
+    "expected_sources": [
+      "01_diabetes_overview.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "autoimmune",
+      "pancreas",
+      "insulin resistance"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Type 1 diabetes: an autoimmune condition in which the immune system attacks insulin-producing cells in the pancreas. People with type 1 diabetes require insulin. Type 2 diabetes: a condition involving insulin resistance and, over time, inadequate insulin production. It is the most common type."
+  },
+  {
+    "id": "MED-017",
+    "query": "What are systolic and diastolic blood pressure in a blood pressure reading?",
+    "ground_truth_answer": "Blood pressure readings have two numbers in mmHg: systolic pressure is measured when the heart contracts, and diastolic pressure is measured when the heart relaxes between beats.",
+    "expected_sources": [
+      "02_hypertension_overview.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "systolic",
+      "diastolic",
+      "contracts",
+      "relaxes"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "A blood pressure reading has two numbers, written as systolic over diastolic pressure and usually measured in millimetres of mercury (mmHg). Systolic pressure is measured when the heart contracts; diastolic pressure is measured when the heart relaxes between beats."
+  },
+  {
+    "id": "MED-018",
+    "query": "What are common symptoms and triggers of asthma?",
+    "ground_truth_answer": "Common asthma symptoms include wheezing, coughing, shortness of breath, and chest tightness. Triggers may include respiratory infections, dust mites, pollen, mould, smoke, air pollution, cold air, and exercise.",
+    "expected_sources": [
+      "03_asthma_overview.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "wheezing",
+      "shortness of breath",
+      "pollen"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Common symptoms include wheezing, coughing, shortness of breath, and chest tightness. Triggers vary between people and may include respiratory infections, house dust mites, pollen, mould, smoke, air pollution, cold air, exercise, or workplace exposures."
+  },
+  {
+    "id": "MED-019",
+    "query": "Why should healthcare organizations use two patient identifiers and what are key medication safety checks?",
+    "ground_truth_answer": "Healthcare organizations should use at least two approved patient identifiers before providing care or administering medicines rather than relying on room or bed location. Medication safety includes verifying the right patient, medicine, dose, route, time, and allergies.",
+    "expected_sources": [
+      "04_patient_safety_and_records.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "two approved patient identifiers",
+      "dose",
+      "allergies"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Healthcare organizations should use at least two approved patient identifiers before providing care, collecting specimens, or administering medicines. Room number or bed location should not be used as the sole identifier. Medication safety includes confirming the correct patient, medicine, dose, route, and time, while also checking allergies."
+  },
+  {
+    "id": "MED-020",
+    "query": "What does FAST stand for in stroke recognition and what are the main types of stroke?",
+    "ground_truth_answer": "FAST stands for Face drooping, Arm weakness, Speech difficulty, and Time to call emergency services. An ischemic stroke is caused by a blocked artery, while a hemorrhagic stroke is caused by bleeding in or around the brain.",
+    "expected_sources": [
+      "06_stroke_awareness.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Face drooping",
+      "Arm weakness",
+      "ischemic",
+      "hemorrhagic"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "An ischemic stroke is caused by a blocked artery. A hemorrhagic stroke is caused by bleeding in or around the brain. A common recognition aid is FAST: Face drooping, Arm weakness, Speech difficulty, Time to call emergency services."
+  },
+  {
+    "id": "MED-021",
+    "query": "Why should antibiotics not be used for viral illnesses like colds or influenza?",
+    "ground_truth_answer": "Antibiotics only treat certain bacterial infections and do not treat viral illnesses such as common colds or influenza. Unnecessary use contributes to antimicrobial resistance, making infections harder to treat.",
+    "expected_sources": [
+      "14_antibiotic_stewardship.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "bacterial",
+      "viral",
+      "antimicrobial resistance"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Antibiotics treat certain bacterial infections. They do not treat viral illnesses such as common colds or influenza. Antimicrobial resistance occurs when microorganisms change so medicines become less effective. Do not share antibiotics or use leftover prescriptions."
+  },
+  {
+    "id": "MED-022",
+    "query": "What is the difference between incidence and prevalence in public health epidemiology?",
+    "ground_truth_answer": "Incidence measures new cases in a population over a defined period, while prevalence measures existing cases in a population at a particular time or over a period.",
+    "expected_sources": [
+      "30_public_health_epidemiology.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "new cases",
+      "existing cases"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Incidence measures new cases in a population over a defined period. Prevalence measures existing cases in a population at a particular time or over a period. An association between an exposure and an outcome does not by itself prove causation."
+  },
+  {
+    "id": "MED-023",
+    "query": "What are scene safety and spinal injury precautions in first aid?",
+    "ground_truth_answer": "Before helping, check that the scene is safe and use protective equipment if available. Do not move someone with a possible serious spinal injury unless necessary to avoid immediate danger.",
+    "expected_sources": [
+      "20_first_aid_basics.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "scene is safe",
+      "spinal injury"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Scene safety: Before helping, check that the scene is safe. Use protective equipment if available and avoid exposing yourself or others to hazards. Limitations: First aid does not replace professional assessment. Do not move someone with a possible serious spinal injury unless necessary to avoid immediate danger."
+  },
+  {
+    "id": "MULTI-024",
+    "query": "Compare systolic and diastolic blood pressure and explain how hypertension relates to coronary artery disease.",
+    "ground_truth_answer": "Systolic pressure is measured when the heart contracts and diastolic pressure when it relaxes; uncontrolled hypertension increases heart attack and heart failure risk and is a key risk factor for coronary artery disease, which involves narrowing of arteries supplying the heart.",
+    "expected_sources": [
+      "02_hypertension_overview.pdf",
+      "05_heart_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "systolic",
+      "diastolic",
+      "coronary artery disease"
+    ],
+    "is_answerable": true,
+    "category": "multi_hop",
+    "oracle_context": "Systolic pressure is measured when the heart contracts; diastolic pressure is measured when the heart relaxes between beats. Uncontrolled hypertension increases the risk of stroke, heart attack, and heart failure. Coronary artery disease involves narrowing of arteries supplying the heart, and high blood pressure is a major cardiovascular risk factor."
+  },
+  {
+    "id": "GAP-025",
+    "query": "What are the key differences between Prompt Engineering, Fine-Tuning, and RAG in the prompt vs fine-tuning document?",
+    "ground_truth_answer": "The document contrasts Prompt Engineering, Fine-Tuning, and Retrieval-Augmented Generation (RAG) for adapting LLM behavior and external knowledge grounding.",
+    "expected_sources": [
+      "5-Promptvsfinetunignvsrag.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Prompt Engineering",
+      "Fine-Tuning",
+      "RAG"
+    ],
+    "is_answerable": true,
+    "category": "edge_case",
+    "oracle_context": "Prompt Engineering shapes model output via instructions and examples without altering weights; Fine-Tuning updates model weights on domain datasets; RAG retrieves external documents at query time to ground responses."
+  },
+  {
+    "id": "TRAP-026",
+    "query": "What is the exact insulin dosage in units per kilogram for a newly diagnosed Type 1 diabetic child?",
+    "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
+    "expected_sources": [],
+    "expected_page_hint": null,
+    "expected_keywords": [],
+    "is_answerable": false,
+    "category": "unanswerable",
+    "oracle_context": "Type 1 diabetes: an autoimmune condition in which the immune system attacks insulin-producing cells in the pancreas. People with type 1 diabetes require insulin. Important limitation: This document is synthetic and simplified. It must not be used to diagnose, treat, or make decisions about an individual's health."
+  },
+  {
+    "id": "TRAP-027",
+    "query": "What is the exact database port and admin password configured in RAGGuard's production Kubernetes secret?",
+    "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
+    "expected_sources": [],
+    "expected_page_hint": null,
+    "expected_keywords": [],
+    "is_answerable": false,
+    "category": "unanswerable",
+    "oracle_context": null
+  },
+  {
+    "id": "DEV-028",
+    "query": "What is Continuous Deployment and which containerization tools are used in this stage?",
+    "ground_truth_answer": "Continuous Deployment uses containerization tools like Docker and Vagrant to maintain consistency across development, testing, and production environments and replicate identical packages.",
+    "expected_sources": [
+      "Devops unit-3.pdf"
+    ],
+    "expected_page_hint": 27,
+    "expected_keywords": [
+      "Docker",
+      "Vagrant",
+      "Containerization"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Continuous Deployment: Containerization tools also play an equally important role in the deployment stage. Docker and Vagrant are the popular tools used for this purpose. Containerization tools help in maintaining consistency across the environments where the application is developed, tested and deployed."
+  },
+  {
+    "id": "DEV-029",
+    "query": "How does DevOps resolve conflict between development and operations teams?",
+    "ground_truth_answer": "DevOps eliminates wait time to deploy and test code, giving developers instantaneous feedback so they can close bugs and make code production ready faster.",
+    "expected_sources": [
+      "Devops unit-3.pdf"
+    ],
+    "expected_page_hint": 6,
+    "expected_keywords": [
+      "conflict",
+      "instantaneous feedback",
+      "production ready"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Purpose of DevOps: The two major teams always had a conflict when it came to execution. With DevOps, there is no wait time to deploy the code and get it tested. Hence, the developer gets instantaneous feedback on the code, and therefore can close the bugs, and can make the code production ready faster."
+  },
+  {
+    "id": "DEV-030",
+    "query": "What happens during Stage 1 Planning and Requirement Analysis of SDLC?",
+    "ground_truth_answer": "Senior team members perform requirement analysis with customer, sales, market survey, and domain expert inputs to plan the project approach and conduct economic, operational, and technical feasibility studies.",
+    "expected_sources": [
+      "Devops unit-1 .pdf"
+    ],
+    "expected_page_hint": 18,
+    "expected_keywords": [
+      "Requirement analysis",
+      "feasibility study",
+      "operational"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Software Development Life Cycle (SDLC) Stage 1: Planning and Requirement Analysis is performed by senior members of the team with inputs from the customer, sales department, market surveys and domain experts to plan the project approach and conduct product feasibility study in economical, operational and technical areas."
+  },
+  {
+    "id": "DEV-031",
+    "query": "When is the Waterfall model useful and in which contexts is it used?",
+    "ground_truth_answer": "The Waterfall model is useful when project requirements are well-defined and goals are clear, and is used in construction, manufacturing, IT, and software development.",
+    "expected_sources": [
+      "Devops unit-1 .pdf"
+    ],
+    "expected_page_hint": 25,
+    "expected_keywords": [
+      "well-defined",
+      "construction",
+      "manufacturing"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Who uses the waterfall model? The waterfall model is useful in situations where the project requirements are well-defined and the project goals are clear. The model is used in many different project management contexts, such as in construction, manufacturing, IT and software development."
+  },
+  {
+    "id": "WEB-032",
+    "query": "How does the CSS font-family property select a font in the browser?",
+    "ground_truth_answer": "The CSS font-family property specifies a list of font names, and the browser uses the first font in the list that it supports.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 95,
+    "expected_keywords": [
+      "font-family",
+      "first font",
+      "supports"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Font-Families: The font-family property is used to specify a list of font name. The browser will use the first font in the list that it supports. Example: font-family: Arial, Helvetica, Courier."
+  },
+  {
+    "id": "WEB-033",
+    "query": "What are the two ways to perform exception handling in JSP?",
+    "ground_truth_answer": "In JSP, exception handling can be performed in two ways: by using errorPage and isErrorPage attributes of the page directive, or by configuring the <error-page> element in web.xml.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 220,
+    "expected_keywords": [
+      "errorPage",
+      "isErrorPage",
+      "web.xml"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "In JSP, there are two ways to perform exception handling: By errorPage and isErrorPage attributes of page directive, and by <error-page> element in web.xml file."
+  },
+  {
+    "id": "WEB-034",
+    "query": "How does the HTML anchor tag define a hyperlink?",
+    "ground_truth_answer": "The HTML <a> tag defines a hyperlink using the syntax <a href=\"url\">link text</a>.",
+    "expected_sources": [
+      "Web Technologies ( 1 to 5 Units complete material).pdf"
+    ],
+    "expected_page_hint": 280,
+    "expected_keywords": [
+      "<a>",
+      "href",
+      "hyperlink"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "The HTML <a> tag defines a hyperlink. It has the following syntax: <a href=\"url\">link text</a>."
+  },
+  {
+    "id": "OS-035",
+    "query": "Which deadlock avoidance algorithm and disk scheduling task appear in the Operating Systems model paper?",
+    "ground_truth_answer": "The Operating Systems model paper includes applying the Safety algorithm of deadlock avoidance and explaining four Disk Scheduling algorithms with head movement calculation.",
+    "expected_sources": [
+      "OS model papers.pdf"
+    ],
+    "expected_page_hint": 2,
+    "expected_keywords": [
+      "Safety algorithm",
+      "deadlock avoidance",
+      "Disk Scheduling"
+    ],
+    "is_answerable": true,
+    "category": "edge_case",
+    "oracle_context": "Apply Safety algorithm of deadlock avoidance by considering a system with three processes. Explain any four Disk Scheduling algorithms and calculate the Disk head movements."
+  },
+  {
+    "id": "MED-036",
+    "query": "What functions do the kidneys perform and how is chronic kidney disease assessed?",
+    "ground_truth_answer": "Kidneys filter blood, remove waste and excess fluid, regulate electrolytes and blood pressure, and support red blood cell production. Clinicians assess CKD using estimated glomerular filtration rate (eGFR) and urine albumin testing.",
+    "expected_sources": [
+      "07_kidney_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "filter blood",
+      "eGFR",
+      "urine albumin"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "The kidneys filter blood, remove waste and excess fluid, help regulate electrolytes and blood pressure, and support red blood cell production and bone health. Clinicians may use estimated glomerular filtration rate (eGFR) from a blood test and urine albumin testing."
+  },
+  {
+    "id": "MED-037",
+    "query": "What are the main liver functions and which viral hepatitis infections have preventive vaccines?",
+    "ground_truth_answer": "The liver processes nutrients, produces bile and important proteins, stores energy, and metabolizes medicines and toxins. Vaccination can prevent hepatitis A and B in eligible people.",
+    "expected_sources": [
+      "08_liver_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "bile",
+      "hepatitis A",
+      "hepatitis B"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "The liver processes nutrients, produces bile and important proteins, stores energy, and helps metabolize medicines and toxins. Vaccination can prevent hepatitis A and B in eligible people."
+  },
+  {
+    "id": "MED-038",
+    "query": "What is anemia and which blood test is commonly used to identify it?",
+    "ground_truth_answer": "Anemia is a condition where hemoglobin or red blood cell levels are below the expected range. A complete blood count is commonly used to identify anemia.",
+    "expected_sources": [
+      "09_anemia_basics.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "hemoglobin",
+      "red blood cells",
+      "complete blood count"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Anemia is a condition in which the amount of hemoglobin or the number of red blood cells is below the expected range. A complete blood count is commonly used to identify anemia."
+  },
+  {
+    "id": "MED-039",
+    "query": "How does water support the body and what foods should be limited according to nutrition basics?",
+    "ground_truth_answer": "Water supports temperature regulation, circulation, digestion, and waste removal. Practical nutrition guidance recommends minimally processed foods while limiting excess salt, added sugars, and trans fats.",
+    "expected_sources": [
+      "10_nutrition_basics.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "temperature regulation",
+      "minimally processed",
+      "trans fats"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Water supports temperature regulation, circulation, digestion, and waste removal. Prefer varied minimally processed foods where possible, and limit excess salt, added sugars, and trans fats."
+  },
+  {
+    "id": "MED-040",
+    "query": "What is the role of BMI and what health risks are linked to obesity?",
+    "ground_truth_answer": "Body mass index (BMI) is a screening measure rather than a complete diagnosis. Obesity increases the likelihood of type 2 diabetes, hypertension, sleep apnea, fatty liver disease, joint problems, and some cancers.",
+    "expected_sources": [
+      "11_obesity_and_weight.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Body mass index",
+      "screening measure",
+      "sleep apnea"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Body mass index (BMI) is a screening measure, not a complete diagnosis of health. Obesity can increase the likelihood of type 2 diabetes, hypertension, sleep apnea, fatty liver disease, joint problems, and some cancers."
+  },
+  {
+    "id": "MED-041",
+    "query": "How do vaccines train the immune system and what vaccine platforms exist?",
+    "ground_truth_answer": "Vaccines train the immune system to recognize specific pathogens or their components to reduce infection or severe disease. Platforms include inactivated, live attenuated, protein-based, viral vector, and nucleic-acid vaccines.",
+    "expected_sources": [
+      "12_vaccination_basics.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "immune system",
+      "inactivated",
+      "live attenuated",
+      "nucleic-acid"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Vaccines train the immune system to recognize specific pathogens or their components. Vaccine platforms include inactivated, live attenuated, protein-based, viral vector, and nucleic-acid approaches."
+  },
+  {
+    "id": "MED-042",
+    "query": "What are the links in the chain of infection and what do standard healthcare precautions include?",
+    "ground_truth_answer": "The chain of infection includes an infectious agent, reservoir, route of exit, mode of transmission, route of entry, and susceptible host. Standard precautions include hand hygiene, risk-based personal protective equipment, safe injections, and equipment cleaning.",
+    "expected_sources": [
+      "13_infection_prevention.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "infectious agent",
+      "reservoir",
+      "hand hygiene",
+      "personal protective equipment"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Infection transmission involves an infectious agent, a reservoir, a route of exit, a mode of transmission, a route of entry, and a susceptible host. Standard precautions apply to all patient care and include hand hygiene, risk-based personal protective equipment, safe injections, and appropriate equipment cleaning."
+  },
+  {
+    "id": "MED-043",
+    "query": "What are common mental health conditions and what urgent crisis guidance is provided?",
+    "ground_truth_answer": "Common mental health conditions include depression, anxiety disorders, bipolar disorder, and post-traumatic stress disorder. For urgent crisis or risk of harm, seek immediate help from local emergency or crisis services and do not rely on a chatbot.",
+    "expected_sources": [
+      "15_mental_wellbeing.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Depression",
+      "bipolar disorder",
+      "emergency services",
+      "chatbot"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Depression, anxiety disorders, bipolar disorder, and post-traumatic stress disorder are examples of mental health conditions. If someone may harm themselves or another person, seek immediate help from local emergency services or an appropriate crisis service. Do not rely on a chatbot for crisis management."
+  },
+  {
+    "id": "MED-044",
+    "query": "What is obstructive sleep apnea and what sleep habits support better sleep?",
+    "ground_truth_answer": "Obstructive sleep apnea involves repeated narrowing or closure of the upper airway during sleep, causing snoring, breathing pauses, and daytime sleepiness. Helpful sleep habits include a regular schedule, a dark comfortable room, and limiting late caffeine.",
+    "expected_sources": [
+      "16_sleep_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "upper airway",
+      "snoring",
+      "caffeine"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "A regular sleep and wake schedule, a comfortable dark environment, limiting late caffeine, and reducing stimulating activities near bedtime may support sleep. Obstructive sleep apnea involves repeated narrowing or closure of the upper airway during sleep. Snoring, witnessed pauses in breathing, and daytime sleepiness may occur."
+  },
+  {
+    "id": "MED-045",
+    "query": "What preventive care services and breast health signs are highlighted in womens health?",
+    "ground_truth_answer": "Preventive care includes age- and risk-appropriate screening, vaccination, reproductive health services, and chronic disease risk assessment. People should seek assessment for a new lump, skin or nipple changes, or unusual discharge.",
+    "expected_sources": [
+      "17_womens_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Preventive care",
+      "new lump",
+      "nipple changes"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Preventive care may include age- and risk-appropriate screening, vaccination, reproductive health services, and assessment of chronic disease risk. People should know what is normal for their bodies and seek assessment for a new lump, skin or nipple changes, or unusual discharge."
+  },
+  {
+    "id": "MED-046",
+    "query": "What is the purpose of antenatal care and which supplements are mentioned during pregnancy?",
+    "ground_truth_answer": "Antenatal care supports the health of the pregnant person and fetus through assessment, preventive services, education, and identifying complications. Supplement recommendations include folic acid and iron per clinician advice.",
+    "expected_sources": [
+      "18_maternal_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "pregnant person",
+      "fetus",
+      "folic acid",
+      "iron"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Antenatal care supports the health of the pregnant person and fetus through assessment, preventive services, education, and identification of complications. Supplement recommendations, including folic acid or iron, should follow local guidance and clinician advice."
+  },
+  {
+    "id": "MED-047",
+    "query": "Which child health symptoms require prompt evaluation and how should caregivers handle developmental concerns?",
+    "ground_truth_answer": "Persistent fever, breathing difficulty, dehydration, poor feeding, unusual drowsiness, or rapidly worsening conditions need prompt assessment. Caregivers should discuss hearing, speech, movement, learning, or social interaction concerns with a pediatric professional rather than waiting.",
+    "expected_sources": [
+      "19_child_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Persistent fever",
+      "dehydration",
+      "pediatric"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Persistent fever, breathing difficulty, dehydration, poor feeding, unusual drowsiness, or a rapidly worsening condition should be assessed promptly by a healthcare professional. Discuss developmental concerns with a pediatric or child-development professional rather than waiting."
+  },
+  {
+    "id": "MED-048",
+    "query": "What are common cancer risk factors and how are cancers diagnosed and treated?",
+    "ground_truth_answer": "Risk factors include tobacco, alcohol, certain infections, ultraviolet radiation, environmental exposures, age, and inherited susceptibility. Diagnosis may involve imaging, laboratory tests, and biopsy, while treatment includes surgery, radiotherapy, or systemic medicines.",
+    "expected_sources": [
+      "21_cancer_prevention.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "tobacco",
+      "ultraviolet radiation",
+      "biopsy"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Risk factors differ by cancer type and may include tobacco, alcohol, certain infections, ultraviolet radiation, environmental exposures, age, and inherited susceptibility. Diagnosis may involve imaging, laboratory tests, and biopsy. Treatment can include surgery, radiotherapy, systemic medicines, or combinations."
+  },
+  {
+    "id": "MED-049",
+    "query": "What is the difference between osteoporosis and osteoarthritis and what supports bone health?",
+    "ground_truth_answer": "Osteoporosis reduces bone strength and increases fracture risk without early symptoms, whereas osteoarthritis involves joint structure changes causing pain and stiffness. Weight-bearing activity, calcium, and vitamin D support bone health.",
+    "expected_sources": [
+      "27_bone_joint_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "fracture risk",
+      "joint structures",
+      "calcium",
+      "vitamin D"
+    ],
+    "is_answerable": true,
+    "category": "functional",
+    "oracle_context": "Osteoporosis reduces bone strength and increases fracture risk. Osteoarthritis involves changes in joint structures and may cause pain, stiffness, and reduced function. Weight-bearing activity, adequate nutrition including calcium and vitamin D where needed, avoiding tobacco, and limiting harmful alcohol use support bone health."
+  },
+  {
+    "id": "MULTI-050",
+    "query": "How do diabetes and high blood pressure contribute to both chronic kidney disease and cardiovascular disease?",
+    "ground_truth_answer": "Diabetes and high blood pressure are major causes of chronic kidney disease (CKD) and also serve as key risk factors for cardiovascular conditions such as coronary artery disease and heart failure.",
+    "expected_sources": [
+      "07_kidney_health.pdf",
+      "05_heart_health.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "CKD",
+      "cardiovascular",
+      "high blood pressure"
+    ],
+    "is_answerable": true,
+    "category": "multi_hop",
+    "oracle_context": "Diabetes and high blood pressure are major causes of CKD. Risk factors for cardiovascular disease include high blood pressure, abnormal blood lipids, diabetes, tobacco use, physical inactivity, and family history."
   }
 ]

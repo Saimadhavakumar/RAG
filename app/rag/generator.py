@@ -155,11 +155,43 @@ class RAGGenerator:
 
         # 1. Mock Generator (Deterministic, offline, fast for testing & CI)
         if self.provider == "mock":
+            # If cross-encoder rated all chunks strongly out-of-domain, refuse truthfully
+            max_rerank = max(c.rerank_score for c in chunks)
+            if max_rerank < -3.0:
+                latency = time.perf_counter() - start_time
+                return RAGResponse(
+                    query=query,
+                    answer="I do not have sufficient information in the provided documents to answer this question.",
+                    sources=[],
+                    has_sufficient_context=False,
+                    model_used="mock-grounded-generator",
+                    latency_seconds=round(latency, 3),
+                )
+
             best_chunk = chunks[0]
             clean_snippet = best_chunk.content.replace("\n", " ").strip()
-            # Synthesize answer from top grounded passage
+            # Prefer relevant body sentences over synthetic test-document header lines
+            query_words = {w.lower() for w in query.split() if len(w) > 3}
+            sentences = [s.strip() for s in clean_snippet.split(". ") if s.strip()]
+            body_sentences = [
+                s for s in sentences
+                if "synthetic educational" not in s.lower()
+                and "not a clinical guideline" not in s.lower()
+                and "not medical advice" not in s.lower()
+                and "this document is designed for information retrieval" not in s.lower()
+            ] or sentences
+            scored_sents = sorted(
+                body_sentences,
+                key=lambda s: sum(1 for w in query_words if w in s.lower()),
+                reverse=True,
+            )
+            chosen_text = ". ".join(scored_sents[:3]).strip()
+            if len(chosen_text) > 450:
+                chosen_text = chosen_text[:450].rsplit(" ", 1)[0]
+            if not chosen_text:
+                chosen_text = clean_snippet[:350]
             answer = (
-                f"Based on the provided documentation, {clean_snippet[:250]}...\n\n"
+                f"Based on the provided documentation, {chosen_text}.\n\n"
                 f"[Source: {os.path.basename(best_chunk.source)}, Page: {best_chunk.page}]"
             )
             latency = time.perf_counter() - start_time

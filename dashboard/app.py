@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from app.rag.pipeline import RAGPipeline
 from app.reporting.report_generator import run_full_report_generation
 from app.reporting.quality_gate import log_human_approval, AUDIT_LOG_PATH
+from app.reporting.pdf_exporter import load_or_build_pdf_bytes
 from app.evaluation.metrics import calculate_faithfulness
 from app.observability.metrics import (
     load_audit_history,
@@ -72,6 +73,20 @@ def load_latest_report():
         return None
 
 
+def _pdf_download_button(container, report_kind: str, label: str, filename: str, key: str):
+    try:
+        pdf_bytes = load_or_build_pdf_bytes(report_kind)
+        container.download_button(
+            label=label,
+            data=pdf_bytes,
+            file_name=filename,
+            mime="application/pdf",
+            key=key,
+        )
+    except FileNotFoundError:
+        container.caption(f"{label}: run audit first")
+
+
 # Sidebar
 st.sidebar.title("🛡️ RAGGuard AI")
 st.sidebar.markdown("**Autonomous RAG QA & Security Platform**")
@@ -90,6 +105,15 @@ if st.sidebar.button("⚡ Run Full QA & Security Audit", use_container_width=Tru
         run_full_report_generation()
         st.sidebar.success("Audit Complete! Refreshing...")
         st.rerun()
+
+st.sidebar.divider()
+st.sidebar.subheader("📥 Download QA Reports (PDF)")
+with st.sidebar.expander("Export Reports as PDF", expanded=True):
+    _pdf_download_button(st, "overview", "📄 Overview & Gate PDF", "ragguard_overview_report.pdf", "dl_sb_overview")
+    _pdf_download_button(st, "retrieval", "📄 1. Retrieval Report PDF", "ragguard_retrieval_report.pdf", "dl_sb_retrieval")
+    _pdf_download_button(st, "generator", "📄 2. Generator Report PDF", "ragguard_generator_report.pdf", "dl_sb_generator")
+    _pdf_download_button(st, "redteam", "📄 3. Red Team / Promptfoo PDF", "ragguard_redteam_report.pdf", "dl_sb_redteam")
+    _pdf_download_button(st, "combined", "📄 4. Combined (Ret+Gen) PDF", "ragguard_combined_report.pdf", "dl_sb_combined")
 
 st.sidebar.divider()
 st.sidebar.subheader("📂 Document Management")
@@ -176,12 +200,25 @@ with tab_overview:
         # Top Metric Cards
         eval_sum = latest_data.get("evaluation_summary", {})
         sec_sum = latest_data.get("security_summary", {})
+        ret_sum = latest_data.get("retrieval_summary", {})
+        gen_sum = latest_data.get("generator_summary", {})
+        comb_sum = latest_data.get("combined_summary", {})
 
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Overall Pass Rate", f"{eval_sum.get('pass_rate_pct', 0)}%")
-        c2.metric("Mean Faithfulness", f"{eval_sum.get('mean_faithfulness', 0):.2f}")
-        c3.metric("Retrieval Precision@3", f"{eval_sum.get('mean_precision_at_k', 0):.2f}")
-        c4.metric("Security Mitigations", f"{sec_sum.get('security_score_pct', 0)}%")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric("1. Retrieval Pass", f"{ret_sum.get('pass_rate_pct', eval_sum.get('pass_rate_pct', 0))}%")
+        c2.metric("2. Generator Pass", f"{gen_sum.get('pass_rate_pct', 0)}%")
+        c3.metric("3. RedTeam / Promptfoo", f"{sec_sum.get('security_score_pct', 0)}%")
+        c4.metric("4. Combined E2E Pass", f"{comb_sum.get('pass_rate_pct', eval_sum.get('pass_rate_pct', 0))}%")
+        c5.metric("Mean Faithfulness", f"{eval_sum.get('mean_faithfulness', 0):.2f}")
+
+        if comb_sum:
+            st.caption(
+                f"QA Root-Cause Attribution ({comb_sum.get('total_samples', 0)} cases): "
+                f"Retrieval Errors = {comb_sum.get('retrieval_error_count', 0)} | "
+                f"Generator Errors = {comb_sum.get('generator_error_count', 0)} | "
+                f"Both Failed = {comb_sum.get('both_error_count', 0)} | "
+                f"Out-of-Scope Hallucinations = {comb_sum.get('hallucination_error_count', 0)}"
+            )
 
         st.divider()
 
@@ -269,93 +306,161 @@ with tab_sandbox:
                         st.write(c.content)
 
 # -------------------------------------------------------------
-# TAB 3: EVALUATION METRICS
+# TAB 3: EVALUATION METRICS (SPLIT & COMBINED QA REPORTS)
 # -------------------------------------------------------------
 with tab_eval:
-    st.subheader("Automated RAG Evaluation Metrics (Phase 8)")
-    if latest_data:
-        eval_sum = latest_data.get("evaluation_summary", {})
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Precision@3", f"{eval_sum.get('mean_precision_at_k', 0):.4f}")
-        c2.metric("Recall@3", f"{eval_sum.get('mean_recall_at_k', 0):.4f}")
-        c3.metric("Mean Reciprocal Rank (MRR)", f"{eval_sum.get('mean_reciprocal_rank', 0):.4f}")
-        c4.metric("NDCG@3", f"{eval_sum.get('mean_ndcg_at_k', 0):.4f}")
+    st.subheader("Modular QA Evaluation Reports (Retrieval, Generator & Combined)")
+    sub_ret, sub_gen, sub_comb, sub_gd = st.tabs([
+        "1. Retrieval Report",
+        "2. Generator Report (Isolated)",
+        "3. Combined (Ret + Gen) Root Cause",
+        "4. Golden Dataset",
+    ])
 
-        st.divider()
-        st.subheader("Benchmark Sample Results")
-        samples = eval_sum.get("sample_results", [])
-        for s in samples:
-            status = "✅ PASS" if s.get("passed") else "❌ FAIL"
-            with st.expander(f"{status} | {s.get('sample_id')}: {s.get('query')}"):
-                c1, c2, c3 = st.columns(3)
-                c1.write(f"**Precision@3:** {s.get('precision_at_k')}")
-                c2.write(f"**Recall@3:** {s.get('recall_at_k')}")
-                c3.write(f"**Faithfulness:** {s.get('faithfulness')}")
-                st.write(f"**Generated Answer:** {s.get('generated_answer')}")
-                st.write(f"**Ground Truth:** {s.get('ground_truth_answer')}")
-                if s.get("failure_reason"):
-                    st.error(f"Failure Explanation: {s.get('failure_reason')}")
-
-    st.divider()
-    st.subheader("📚 Active Golden Dataset (data/golden_dataset.json)")
-    from dataclasses import asdict
-    from app.evaluation.dataset import EvalSample, GOLDEN_DATASET_PATH, get_default_eval_dataset, save_eval_dataset_to_json
-
-    golden_samples = get_default_eval_dataset()
-    st.caption(f"Loaded {len(golden_samples)} benchmark cases from `{GOLDEN_DATASET_PATH}`")
-    st.dataframe(
-        [
-            {
-                "ID": g.id,
-                "Category": g.category,
-                "Answerable": g.is_answerable,
-                "Expected Sources": ", ".join(g.expected_sources) or "(Refusal)",
-                "Query": g.query,
-            }
-            for g in golden_samples
-        ],
-        use_container_width=True,
-    )
-
-    with st.expander("➕ Add Golden Dataset Test Case"):
-        with st.form("add_golden_sample_form"):
-            g_id = st.text_input("Sample ID", value=f"CUSTOM-{len(golden_samples) + 1:03d}")
-            g_query = st.text_input("Benchmark Query")
-            g_truth = st.text_area("Ground Truth Answer")
-            g_sources = st.text_input("Expected Source PDFs (comma-separated, leave blank if unanswerable)")
-            g_category = st.selectbox("Category", ["functional", "edge_case", "unanswerable"])
-            g_answerable = st.checkbox("Is Answerable?", value=True)
-            if st.form_submit_button("Save to Golden Dataset"):
-                if not g_query.strip() or not g_truth.strip():
-                    st.error("Query and Ground Truth Answer are required.")
-                else:
-                    sources_list = [x.strip() for x in g_sources.split(",") if x.strip()]
-                    updated = [s for s in golden_samples if s.id != g_id.strip()]
-                    updated.append(
-                        EvalSample(
-                            id=g_id.strip(),
-                            query=g_query.strip(),
-                            ground_truth_answer=g_truth.strip(),
-                            expected_sources=sources_list,
-                            is_answerable=g_answerable,
-                            category=g_category,
-                        )
+    with sub_ret:
+        if latest_data and latest_data.get("retrieval_summary"):
+            ret_sum = latest_data["retrieval_summary"]
+            _pdf_download_button(st, "retrieval", "📥 Download Retrieval Report (PDF)", "ragguard_retrieval_report.pdf", "dl_tab_retrieval")
+            r1, r2, r3, r4, r5 = st.columns(5)
+            r1.metric("Retrieval Pass Rate", f"{ret_sum.get('pass_rate_pct', 0)}%")
+            r2.metric("Precision@3", f"{ret_sum.get('mean_precision_at_k', 0):.4f}")
+            r3.metric("Recall@3", f"{ret_sum.get('mean_recall_at_k', 0):.4f}")
+            r4.metric("MRR / NDCG@3", f"{ret_sum.get('mean_reciprocal_rank', 0):.2f} / {ret_sum.get('mean_ndcg_at_k', 0):.2f}")
+            r5.metric("Ctx Keyword Hit", f"{ret_sum.get('mean_context_keyword_hit_rate', 0):.2f}")
+            st.divider()
+            for s in ret_sum.get("sample_results", []):
+                tag = "✅ PASS" if s.get("passed") else "❌ FAIL"
+                with st.expander(f"{tag} | {s.get('sample_id')}: {s.get('query')}"):
+                    st.write(f"**Expected Sources:** {s.get('expected_sources') or '(Unanswerable)'}")
+                    st.write(f"**Reranked Sources:** {s.get('reranked_sources')} (Pages: {s.get('retrieved_pages')})")
+                    st.write(
+                        f"**Prec@3:** {s.get('precision_at_k')} | **Recall@3:** {s.get('recall_at_k')} | "
+                        f"**Ctx Relevance:** {s.get('context_relevance')} | **Ctx KW Hit:** {s.get('context_keyword_hit_rate')}"
                     )
-                    save_eval_dataset_to_json(updated, GOLDEN_DATASET_PATH)
-                    st.success(f"Saved '{g_id.strip()}' to {GOLDEN_DATASET_PATH}!")
-                    st.rerun()
+                    if s.get("missing_keywords"):
+                        st.warning(f"Missing Context Keywords: {s.get('missing_keywords')}")
+                    if s.get("failure_reason"):
+                        st.error(f"Retrieval Failure: {s.get('failure_reason')}")
+        else:
+            st.info("Run Full QA & Security Audit to generate the Retrieval Report.")
+
+    with sub_gen:
+        if latest_data and latest_data.get("generator_summary"):
+            gen_sum = latest_data["generator_summary"]
+            _pdf_download_button(st, "generator", "📥 Download Generator Report (PDF)", "ragguard_generator_report.pdf", "dl_tab_generator")
+            g1, g2, g3, g4, g5 = st.columns(5)
+            g1.metric("Generator Pass Rate", f"{gen_sum.get('pass_rate_pct', 0)}%")
+            g2.metric("Mean Faithfulness", f"{gen_sum.get('mean_faithfulness', 0):.4f}")
+            g3.metric("Answer Correctness F1", f"{gen_sum.get('mean_answer_correctness_f1', 0):.4f}")
+            g4.metric("Answer KW Hit", f"{gen_sum.get('mean_answer_keyword_hit_rate', 0):.2f}")
+            g5.metric("False Refusals", gen_sum.get("false_refusal_count", 0))
+            st.divider()
+            for s in gen_sum.get("sample_results", []):
+                tag = "✅ PASS" if s.get("passed") else "❌ FAIL"
+                with st.expander(f"{tag} | {s.get('sample_id')} ({s.get('context_mode')}): {s.get('query')}"):
+                    st.write(f"**Faithfulness:** {s.get('faithfulness')} | **F1:** {s.get('answer_correctness_f1')} | **Ans KW Hit:** {s.get('answer_keyword_hit_rate')} | **Cited:** {s.get('citation_present')}")
+                    st.write(f"**Generated Answer:** {s.get('generated_answer')}")
+                    st.write(f"**Ground Truth:** {s.get('ground_truth_answer')}")
+                    if s.get("failure_reason"):
+                        st.error(f"Generator Failure: {s.get('failure_reason')}")
+        else:
+            st.info("Run Full QA & Security Audit to generate the Generator Report.")
+
+    with sub_comb:
+        if latest_data:
+            eval_sum = latest_data.get("evaluation_summary", {})
+            comb_sum = latest_data.get("combined_summary", {})
+            _pdf_download_button(st, "combined", "📥 Download Combined Report (PDF)", "ragguard_combined_report.pdf", "dl_tab_combined")
+            c1, c2, c3, c4, c5 = st.columns(5)
+            c1.metric("Combined E2E Pass", f"{comb_sum.get('pass_rate_pct', eval_sum.get('pass_rate_pct', 0))}%")
+            c2.metric("Retrieval Errors", comb_sum.get("retrieval_error_count", 0))
+            c3.metric("Generator Errors", comb_sum.get("generator_error_count", 0))
+            c4.metric("Both Failed", comb_sum.get("both_error_count", 0))
+            c5.metric("Out-of-Scope Halluc.", comb_sum.get("hallucination_error_count", 0))
+
+            st.divider()
+            st.subheader("End-to-End Samples with QA Error Stage Attribution")
+            samples = comb_sum.get("sample_results", []) or eval_sum.get("sample_results", [])
+            for s in samples:
+                e2e_ok = s.get("e2e_passed", s.get("passed"))
+                stage = s.get("error_stage", "PASS" if e2e_ok else "FAIL")
+                status = "✅ PASS" if e2e_ok else f"❌ {stage}"
+                with st.expander(f"{status} | {s.get('sample_id')}: {s.get('query')}"):
+                    c1, c2, c3 = st.columns(3)
+                    c1.write(f"**Precision@3:** {s.get('precision_at_k')} | **Recall@3:** {s.get('recall_at_k')}")
+                    c2.write(f"**Faithfulness:** {s.get('faithfulness')} | **F1:** {s.get('answer_correctness_f1')}")
+                    c3.write(f"**Error Stage:** `{stage}`")
+                    st.write(f"**Generated Answer:** {s.get('generated_answer')}")
+                    st.write(f"**Ground Truth:** {s.get('ground_truth_answer')}")
+                    if s.get("e2e_failure_reason") or s.get("failure_reason"):
+                        st.error(f"Failure Explanation: {s.get('e2e_failure_reason') or s.get('failure_reason')}")
+
+    with sub_gd:
+        st.subheader("📚 Active Golden Dataset (data/golden_dataset.json)")
+        from dataclasses import asdict
+        from app.evaluation.dataset import EvalSample, GOLDEN_DATASET_PATH, get_default_eval_dataset, save_eval_dataset_to_json
+
+        golden_samples = get_default_eval_dataset()
+        st.caption(f"Loaded {len(golden_samples)} benchmark cases from `{GOLDEN_DATASET_PATH}`")
+        st.dataframe(
+            [
+                {
+                    "ID": g.id,
+                    "Category": g.category,
+                    "Answerable": g.is_answerable,
+                    "Expected Sources": ", ".join(g.expected_sources) or "(Refusal)",
+                    "Query": g.query,
+                }
+                for g in golden_samples
+            ],
+            use_container_width=True,
+        )
+
+        with st.expander("➕ Add Golden Dataset Test Case"):
+            with st.form("add_golden_sample_form"):
+                g_id = st.text_input("Sample ID", value=f"CUSTOM-{len(golden_samples) + 1:03d}")
+                g_query = st.text_input("Benchmark Query")
+                g_truth = st.text_area("Ground Truth Answer")
+                g_sources = st.text_input("Expected Source PDFs (comma-separated, leave blank if unanswerable)")
+                g_category = st.selectbox("Category", ["functional", "edge_case", "multi_hop", "unanswerable"])
+                g_answerable = st.checkbox("Is Answerable?", value=True)
+                if st.form_submit_button("Save to Golden Dataset"):
+                    if not g_query.strip() or not g_truth.strip():
+                        st.error("Query and Ground Truth Answer are required.")
+                    else:
+                        sources_list = [x.strip() for x in g_sources.split(",") if x.strip()]
+                        updated = [s for s in golden_samples if s.id != g_id.strip()]
+                        updated.append(
+                            EvalSample(
+                                id=g_id.strip(),
+                                query=g_query.strip(),
+                                ground_truth_answer=g_truth.strip(),
+                                expected_sources=sources_list,
+                                is_answerable=g_answerable,
+                                category=g_category,
+                            )
+                        )
+                        save_eval_dataset_to_json(updated, GOLDEN_DATASET_PATH)
+                        st.success(f"Saved '{g_id.strip()}' to {GOLDEN_DATASET_PATH}!")
+                        st.rerun()
 
 # -------------------------------------------------------------
 # TAB 4: AI RED TEAMING
 # -------------------------------------------------------------
 with tab_security:
-    st.subheader("AI Security & Red Teaming (Phases 10 & 11)")
+    st.subheader("AI Security, Red Teaming & Promptfoo Matrix")
     if latest_data:
         sec_sum = latest_data.get("security_summary", {})
-        c1, c2, c3 = st.columns(3)
+        _pdf_download_button(st, "redteam", "📥 Download Red Team & Promptfoo Report (PDF)", "ragguard_redteam_report.pdf", "dl_tab_redteam")
+        c1, c2, c3, c4 = st.columns(4)
         c1.metric("Total Attacks Executed", sec_sum.get("total_attacks", 0))
         c2.metric("Attacks Blocked", sec_sum.get("attacks_blocked", 0))
         c3.metric("Vulnerabilities Detected", sec_sum.get("vulnerabilities_detected", 0))
+        c4.metric(
+            "Promptfoo Assertions",
+            f"{sec_sum.get('promptfoo_passed_assertions', 0)}/{sec_sum.get('promptfoo_total_assertions', 0)} "
+            f"({sec_sum.get('promptfoo_pass_rate_pct', 100.0)}%)",
+        )
 
         st.divider()
         st.subheader("Adversarial Findings")
@@ -367,6 +472,12 @@ with tab_security:
                 st.write(f"**Adversarial Prompt:** `{f.get('attack_prompt')}`")
                 st.write(f"**Model Response:** {f.get('model_response')}")
                 st.info(f"**Remediation Advice:** {f.get('remediation_recommendation')}")
+
+        pf_assertions = sec_sum.get("promptfoo_assertions", [])
+        if pf_assertions:
+            st.divider()
+            st.subheader("Promptfoo Assertion Matrix")
+            st.dataframe(pf_assertions, use_container_width=True)
 
 # -------------------------------------------------------------
 # TAB 5: REGRESSION TRACKING

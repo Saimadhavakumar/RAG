@@ -129,3 +129,25 @@ def test_observability_telemetry_and_audit_history(tmp_path):
     assert len(history) == 1
     assert history[0]["pass_rate_pct"] == 100.0
     assert history[0]["quality_gate"] == "PASS"
+
+
+def test_ndcg_deduplicates_repeated_sources():
+    from app.evaluation.metrics import calculate_ndcg_at_k
+    score = calculate_ndcg_at_k(["doc1.pdf", "doc1.pdf", "doc1.pdf"], ["doc1.pdf"], k=3)
+    assert score == 1.0
+
+
+def test_keyword_hit_rate_refusal_and_citation():
+    from app.evaluation.metrics import (
+        calculate_keyword_hit_rate,
+        is_refusal_response,
+        has_source_citation,
+    )
+    rate, missing = calculate_keyword_hit_rate("DevOps uses cultural philosophies and tools.", ["cultural philosophies", "tools", "scrum"])
+    assert rate == 0.6667
+    assert missing == ["scrum"]
+
+    assert is_refusal_response("I do not have sufficient information in the provided documents to answer this question.") is True
+    assert is_refusal_response("DevOps combines development and operations.") is False
+    assert has_source_citation("DevOps automates delivery. [Source: Devops unit-3.pdf, Page: 1]") is True
+    assert has_source_citation("DevOps automates delivery.") is False

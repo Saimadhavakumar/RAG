@@ -23,6 +23,7 @@ from app.security.red_team import RedTeamRunner
 from app.regression.regression_runner import run_regression_check
 from app.reporting.report_generator import run_full_report_generation
 from app.reporting.quality_gate import log_human_approval
+from app.reporting.pdf_exporter import load_or_build_pdf_bytes
 from app.observability.metrics import (
     HTTP_REQUESTS_TOTAL,
     record_query_metrics,
@@ -379,14 +380,49 @@ def generate_full_report_endpoint():
         raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
 
 
-@app.get("/api/v1/reports/latest", tags=["Reporting & Gates"])
-def get_latest_report():
-    """Retrieves the latest generated JSON report."""
-    path = Path("reports/latest_report.json")
+def _load_json_report_or_404(path_str: str, label: str):
+    path = Path(path_str)
     if not path.exists():
-        raise HTTPException(status_code=404, detail="No report found. Generate one first.")
+        raise HTTPException(status_code=404, detail=f"No {label} report found. Generate reports first.")
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def _serve_html_report_or_404(path_str: str, label: str):
+    path = Path(path_str)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"No {label} HTML report found. Generate reports first.")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/api/v1/reports/latest", tags=["Reporting & Gates"])
+def get_latest_report():
+    """Retrieves the latest generated unified JSON report."""
+    return _load_json_report_or_404("reports/latest_report.json", "unified")
+
+
+@app.get("/api/v1/reports/retrieval", tags=["Reporting & Gates"])
+def get_latest_retrieval_report():
+    """Retrieves the latest Retrieval-only QA JSON report."""
+    return _load_json_report_or_404("reports/latest_retrieval_report.json", "retrieval")
+
+
+@app.get("/api/v1/reports/generator", tags=["Reporting & Gates"])
+def get_latest_generator_report():
+    """Retrieves the latest isolated Generator-only QA JSON report."""
+    return _load_json_report_or_404("reports/latest_generator_report.json", "generator")
+
+
+@app.get("/api/v1/reports/redteam", tags=["Reporting & Gates"])
+def get_latest_redteam_report():
+    """Retrieves the latest Red Teaming & Promptfoo JSON report."""
+    return _load_json_report_or_404("reports/latest_redteam_report.json", "redteam/promptfoo")
+
+
+@app.get("/api/v1/reports/combined", tags=["Reporting & Gates"])
+def get_latest_combined_report():
+    """Retrieves the latest Combined (Retrieval + Generator) QA JSON report with error attribution."""
+    return _load_json_report_or_404("reports/latest_combined_report.json", "combined")
 
 
 @app.get("/reports", response_class=HTMLResponse, tags=["Reporting & Gates"])
@@ -397,7 +433,7 @@ def list_web_reports():
         return "<h2>No reports generated yet.</h2>"
 
     files = sorted(
-        [p.name for p in reports_dir.iterdir() if p.is_file() and p.suffix in (".html", ".json")],
+        [p.name for p in reports_dir.iterdir() if p.is_file() and p.suffix in (".html", ".json", ".pdf")],
         reverse=True,
     )
     items = "".join(
@@ -407,30 +443,87 @@ def list_web_reports():
     return (
         "<!DOCTYPE html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px;'>"
         "<h2>RAGGuard AI — Generated Reports</h2>"
-        "<p><a href='/reports/latest' style='color:#34d399;font-weight:bold;'>Open Latest HTML Report (/reports/latest)</a></p>"
+        "<p>"
+        "<a href='/reports/latest' style='color:#34d399;font-weight:bold;margin-right:16px;'>Overview (/reports/latest)</a>"
+        "<a href='/reports/retrieval' style='color:#818cf8;font-weight:bold;margin-right:16px;'>1. Retrieval (/reports/retrieval)</a>"
+        "<a href='/reports/generator' style='color:#2dd4bf;font-weight:bold;margin-right:16px;'>2. Generator (/reports/generator)</a>"
+        "<a href='/reports/redteam' style='color:#f43f5e;font-weight:bold;margin-right:16px;'>3. Red Team &amp; Promptfoo (/reports/redteam)</a>"
+        "<a href='/reports/combined' style='color:#38bdf8;font-weight:bold;'>4. Combined Ret+Gen (/reports/combined)</a>"
+        "</p>"
         f"<ul>{items}</ul></body></html>"
     )
 
 
 @app.get("/reports/latest", tags=["Reporting & Gates"])
 def view_latest_html_report():
-    """Serves the latest generated HTML report directly in the browser."""
-    path = Path("reports/latest_report.html")
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="No HTML report found. Generate one first.")
-    return FileResponse(path, media_type="text/html")
+    """Serves the latest generated unified HTML report directly in the browser."""
+    return _serve_html_report_or_404("reports/latest_report.html", "unified")
+
+
+@app.get("/reports/retrieval", tags=["Reporting & Gates"])
+def view_latest_retrieval_html_report():
+    """Serves the latest Retrieval QA HTML report."""
+    return _serve_html_report_or_404("reports/latest_retrieval_report.html", "retrieval")
+
+
+@app.get("/reports/generator", tags=["Reporting & Gates"])
+def view_latest_generator_html_report():
+    """Serves the latest isolated Generator QA HTML report."""
+    return _serve_html_report_or_404("reports/latest_generator_report.html", "generator")
+
+
+@app.get("/reports/redteam", tags=["Reporting & Gates"])
+def view_latest_redteam_html_report():
+    """Serves the latest Red Teaming & Promptfoo HTML report."""
+    return _serve_html_report_or_404("reports/latest_redteam_report.html", "redteam/promptfoo")
+
+
+@app.get("/reports/combined", tags=["Reporting & Gates"])
+def view_latest_combined_html_report():
+    """Serves the latest Combined (Retrieval + Generator) QA HTML report."""
+    return _serve_html_report_or_404("reports/latest_combined_report.html", "combined")
+
+
+@app.get("/reports/{report_kind}/pdf", tags=["Reporting & Gates"])
+def download_report_pdf(report_kind: str):
+    """Downloads any QA report ('overview', 'retrieval', 'generator', 'redteam', 'combined') as a PDF."""
+    filename_map = {
+        "latest": ("overview", "ragguard_overview_report.pdf"),
+        "overview": ("overview", "ragguard_overview_report.pdf"),
+        "retrieval": ("retrieval", "ragguard_retrieval_report.pdf"),
+        "generator": ("generator", "ragguard_generator_report.pdf"),
+        "redteam": ("redteam", "ragguard_redteam_promptfoo_report.pdf"),
+        "combined": ("combined", "ragguard_combined_report.pdf"),
+    }
+    key = report_kind.strip().lower()
+    if key not in filename_map:
+        raise HTTPException(status_code=404, detail="Unknown report type.")
+    kind, dl_name = filename_map[key]
+    try:
+        pdf_bytes = load_or_build_pdf_bytes(kind)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{dl_name}"'},
+    )
 
 
 @app.get("/reports/{filename}", tags=["Reporting & Gates"])
 def view_named_report(filename: str):
-    """Serves a specific HTML or JSON report file from the reports directory."""
+    """Serves a specific HTML, JSON, or PDF report file from the reports directory."""
     safe_name = Path(filename).name
     reports_root = Path("reports").resolve()
     target = (reports_root / safe_name).resolve()
-    if target.parent != reports_root or not target.is_file() or target.suffix not in (".html", ".json"):
+    if target.parent != reports_root or not target.is_file() or target.suffix not in (".html", ".json", ".pdf"):
         raise HTTPException(status_code=404, detail="Report not found.")
-    media_type = "text/html" if target.suffix == ".html" else "application/json"
-    return FileResponse(target, media_type=media_type)
+    media_map = {
+        ".html": "text/html",
+        ".json": "application/json",
+        ".pdf": "application/pdf",
+    }
+    return FileResponse(target, media_type=media_map[target.suffix])
 
 
 @app.post("/api/v1/human-approval", tags=["Reporting & Gates"])

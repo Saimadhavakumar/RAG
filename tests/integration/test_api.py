@@ -68,10 +68,33 @@ def test_web_reports_routes():
     assert list_res.status_code == 200
     assert "Generated Reports" in list_res.text
 
-    latest_res = client.get("/reports/latest")
-    assert latest_res.status_code in (200, 404)
-    if latest_res.status_code == 200:
-        assert "RAGGuard AI" in latest_res.text
+    for route in ["/reports/latest", "/reports/retrieval", "/reports/generator", "/reports/redteam", "/reports/combined"]:
+        res = client.get(route)
+        assert res.status_code in (200, 404)
+        if res.status_code == 200:
+            assert "RAGGuard AI" in res.text
+
+    for api_route in [
+        "/api/v1/reports/retrieval",
+        "/api/v1/reports/generator",
+        "/api/v1/reports/redteam",
+        "/api/v1/reports/combined",
+    ]:
+        api_res = client.get(api_route)
+        assert api_res.status_code in (200, 404)
+
+    for pdf_route in [
+        "/reports/latest/pdf",
+        "/reports/retrieval/pdf",
+        "/reports/generator/pdf",
+        "/reports/redteam/pdf",
+        "/reports/combined/pdf",
+    ]:
+        pdf_res = client.get(pdf_route)
+        assert pdf_res.status_code in (200, 404)
+        if pdf_res.status_code == 200:
+            assert pdf_res.headers["content-type"] == "application/pdf"
+            assert pdf_res.content.startswith(b"%PDF-")
 
     missing_res = client.get("/reports/nonexistent.html")
     assert missing_res.status_code == 404
@@ -92,7 +115,7 @@ def test_golden_dataset_api(tmp_path):
     get_res = client.get("/api/v1/golden-dataset")
     assert get_res.status_code == 200
     data = get_res.json()
-    assert data["total_samples"] >= 8
+    assert data["total_samples"] >= 50
     assert any(s["id"] == "DEV-001" for s in data["samples"])
 
     temp_dataset = tmp_path / "golden_dataset.json"

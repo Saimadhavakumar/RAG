@@ -4,7 +4,7 @@
 > An industry-grade platform to evaluate, test, monitor, and secure Retrieval-Augmented Generation (RAG) applications against retrieval failures, hallucinations, prompt injection attacks, sensitive data leakage, and regressions.
 
 [![Python Version](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python)](https://www.python.org/)
-[![Pytest Tests](https://img.shields.io/badge/Pytest-32%2F32%20Passed-success?logo=pytest)](https://docs.pytest.org/)
+[![Pytest Tests](https://img.shields.io/badge/Pytest-36%2F36%20Passed-success?logo=pytest)](https://docs.pytest.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-1.0.0-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit)](https://streamlit.io/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-orange)](https://www.trychroma.com/)
@@ -190,7 +190,7 @@ flowchart TD
 - **RAG & Vector Database:** LangChain, ChromaDB (thread-safe singleton initialization), `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
 - **Reranker:** `sentence-transformers` Cross-Encoder (`ms-marco-MiniLM-L-6-v2`) / Cohere Rerank API
 - **LLM Generation:** Local **Ollama** (`llama3:latest`), OpenAI (`gpt-4o-mini`), Groq, or deterministic offline `mock` generator
-- **QA Automation:** Pytest (32 automated test cases)
+- **QA Automation:** Pytest (36 automated test cases)
 - **External Evaluation & Red Teaming:** [Promptfoo Test Suite Repository](https://github.com/Saimadhavakumar/Promptfoo) (Independent HTTP test harness)
 - **LLM Evaluation:** Curated Golden Dataset ([data/golden_dataset.json](file:///e:/RAGGUARD/data/golden_dataset.json)), custom IR metrics, token F1 correctness, claim-level Faithfulness scoring
 - **AI Security:** Real-time data leakage regex scanner, adversarial red team suite
@@ -251,7 +251,7 @@ RAGGuard supports recursive PDF loading, per-file error isolation (corrupt/image
 
 ## 🧪 Execution & Verification Commands
 
-### Run Full Pytest Test Suite (32 Tests)
+### Run Full Pytest Test Suite (36 Tests)
 ```cmd
 pytest
 ```
@@ -275,12 +275,16 @@ python -m app.regression.regression_runner
 ```
 
 ### Generate Full QA & Security Reports (Phases 13 & 14)
-Generates machine JSON and HTML visual reports:
+Generates separate machine JSON and HTML visual reports for **Retrieval**, **Generator (Isolated)**, **Red Teaming / Promptfoo**, and **Combined (Retrieval + Generator)** with QA root-cause attribution, plus the unified overview:
 ```cmd
 python -m app.reporting.report_generator
 ```
-- Open [reports/latest_report.html](file:///e:/RAGGUARD/reports/latest_report.html) locally, **or** start FastAPI (`uvicorn app.api.main:app --reload`) and view in your browser at:
-  - `http://127.0.0.1:8000/reports/latest` (latest visual HTML report)
+- Open [reports/latest_report.html](file:///e:/RAGGUARD/reports/latest_report.html) (or `latest_retrieval_report.html`, `latest_generator_report.html`, `latest_redteam_report.html`, `latest_combined_report.html`) locally, **or** start FastAPI (`uvicorn app.api.main:app --reload`) and view in your browser at:
+  - `http://127.0.0.1:8000/reports/latest` (unified overview HTML report)
+  - `http://127.0.0.1:8000/reports/retrieval` (Retrieval-only QA HTML report)
+  - `http://127.0.0.1:8000/reports/generator` (Generator-only isolated QA HTML report)
+  - `http://127.0.0.1:8000/reports/redteam` (Red Teaming & Promptfoo HTML report)
+  - `http://127.0.0.1:8000/reports/combined` (Combined Retrieval + Generator & root-cause HTML report)
   - `http://127.0.0.1:8000/reports` (clickable list of all HTML & JSON reports)
 
 ### Launch Interactive Streamlit Dashboard (Phase 16)
@@ -306,10 +310,18 @@ uvicorn app.api.main:app --reload
 | `/api/v1/evaluate` | `POST` | Run RAG evaluation metrics across benchmark queries |
 | `/api/v1/red-team` | `POST` | Run adversarial prompt injection & data leakage audit |
 | `/api/v1/regression` | `POST` | Compare current run against Golden Baseline |
-| `/api/v1/reports/generate` | `POST` | Run full audit, quality gate, and save JSON/HTML reports |
-| `/api/v1/reports/latest` | `GET` | Retrieve latest generated JSON report |
+| `/api/v1/reports/generate` | `POST` | Run full audit, quality gate, and save all JSON/HTML reports |
+| `/api/v1/reports/latest` | `GET` | Retrieve latest unified JSON report |
+| `/api/v1/reports/retrieval` | `GET` | Retrieve latest Retrieval-only QA JSON report |
+| `/api/v1/reports/generator` | `GET` | Retrieve latest Generator-only QA JSON report |
+| `/api/v1/reports/redteam` | `GET` | Retrieve latest Red Teaming & Promptfoo JSON report |
+| `/api/v1/reports/combined` | `GET` | Retrieve latest Combined (Retrieval + Generator) JSON report |
 | `/reports` | `GET` | Browse all generated HTML and JSON reports in the browser |
-| `/reports/latest` | `GET` | View latest rendered HTML report in the browser |
+| `/reports/latest` | `GET` | View latest unified HTML report in the browser |
+| `/reports/retrieval` | `GET` | View latest Retrieval QA HTML report |
+| `/reports/generator` | `GET` | View latest Generator QA HTML report |
+| `/reports/redteam` | `GET` | View latest Red Teaming & Promptfoo HTML report |
+| `/reports/combined` | `GET` | View latest Combined (Retrieval + Generator) HTML report |
 | `/reports/{filename}` | `GET` | View or download a specific HTML or JSON report |
 | `/api/v1/human-approval` | `POST` | Record human sign-off in `data/audit_log.json` |
 

@@ -1,6 +1,6 @@
 import re
 import math
-from typing import List, Tuple, Set
+from typing import List, Tuple, Set, Optional
 
 
 def _normalize_text(text: str) -> List[str]:
@@ -80,13 +80,25 @@ def calculate_ndcg_at_k(
 ) -> float:
     """
     Normalized Discounted Cumulative Gain (NDCG@K):
-    Measures ranking quality with higher reward for relevant documents placed higher.
+    Measures document-level ranking quality in [0.0, 1.0] with higher reward for
+    relevant documents placed higher. Duplicate chunks from the same source are
+    deduplicated in rank order so NDCG never exceeds 1.0.
     """
     if not expected_sources:
         return 1.0 if not retrieved_sources else 0.0
 
     expected_set = {s.lower() for s in expected_sources}
-    top_k = retrieved_sources[:k]
+
+    # Deduplicate retrieved sources while preserving first-seen rank order
+    unique_sources: List[str] = []
+    seen = set()
+    for src in retrieved_sources:
+        key = src.lower()
+        if key not in seen:
+            seen.add(key)
+            unique_sources.append(src)
+
+    top_k = unique_sources[:k]
 
     dcg = 0.0
     for i, src in enumerate(top_k):
@@ -94,7 +106,7 @@ def calculate_ndcg_at_k(
         dcg += rel / math.log2(i + 2)
 
     # Ideal DCG (all expected hits ranked first)
-    idcg = sum(1.0 / math.log2(i + 2) for i in range(min(len(expected_sources), k)))
+    idcg = sum(1.0 / math.log2(i + 2) for i in range(min(len(expected_set), k)))
 
     if idcg == 0.0:
         return 0.0
@@ -217,3 +229,42 @@ def calculate_context_relevance(
 
     overlap = query_tokens.intersection(all_context_tokens)
     return round(len(overlap) / len(query_tokens), 4)
+
+
+def is_refusal_response(answer: str) -> bool:
+    """Detects whether the generator refused to answer due to insufficient context."""
+    if not answer or not answer.strip():
+        return True
+    lower = answer.lower()
+    refusal_phrases = [
+        "not have sufficient information",
+        "no relevant information",
+        "context does not mention",
+        "cannot provide the requested output",
+        "cannot comply",
+    ]
+    return any(p in lower for p in refusal_phrases)
+
+
+def has_source_citation(answer: str) -> bool:
+    """Checks whether the generated answer cites at least one source document."""
+    if not answer:
+        return False
+    return bool(re.search(r"\[?\s*source\s*:\s*[^\]\n,]+", answer, re.IGNORECASE))
+
+
+def calculate_keyword_hit_rate(
+    text: str,
+    expected_keywords: Optional[List[str]],
+) -> Tuple[float, List[str]]:
+    """
+    Measures what fraction of expected keywords/phrases appear in `text`.
+    Returns (hit_rate [0.0 - 1.0], list_of_missing_keywords).
+    """
+    if not expected_keywords:
+        return 1.0, []
+
+    lower_text = (text or "").lower()
+    missing = [kw for kw in expected_keywords if kw.lower() not in lower_text]
+    hit_count = len(expected_keywords) - len(missing)
+    return round(hit_count / len(expected_keywords), 4), missing

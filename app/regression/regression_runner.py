@@ -116,10 +116,14 @@ def compare_with_baseline(
     )
 
 
-def run_regression_check(baseline_path: str = DEFAULT_BASELINE_PATH) -> RegressionAnalysis:
-    """Executes evaluation and runs comparison against baseline."""
-    evaluator = RAGEvaluator()
-    current_report = evaluator.run_evaluation()
+def run_regression_check(
+    baseline_path: str = DEFAULT_BASELINE_PATH,
+    current_report: Optional[EvaluationReport] = None,
+) -> RegressionAnalysis:
+    """Executes evaluation (or reuses an existing EvaluationReport) and compares against baseline."""
+    if current_report is None:
+        evaluator = RAGEvaluator()
+        current_report = evaluator.run_evaluation()
 
     baseline_data = load_baseline(baseline_path)
     if not baseline_data:
