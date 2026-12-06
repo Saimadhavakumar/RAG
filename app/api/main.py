@@ -131,7 +131,7 @@ def health_check():
 
 @app.get("/metrics", tags=["Observability"])
 def prometheus_metrics():
-    """Exposes RAGGuard AI runtime, evaluation, security, and quality-gate metrics for Prometheus/Grafana."""
+    """Exposes RAGGuard AI runtime, evaluation, security, and quality-gate metrics for Prometheus."""
     sync_metrics_from_disk()
     payload, media_type = render_prometheus_metrics()
     return Response(content=payload, media_type=media_type)

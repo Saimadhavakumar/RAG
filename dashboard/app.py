@@ -389,7 +389,7 @@ with tab_regression:
             st.write(f"- **{metric}:** `{sign}{delta}`")
 
 # -------------------------------------------------------------
-# TAB 6: LIVE OBSERVABILITY (BUILT-IN GRAFANA-STYLE TELEMETRY)
+# TAB 6: LIVE OBSERVABILITY (BUILT-IN TELEMETRY)
 # -------------------------------------------------------------
 with tab_observability:
     st.subheader("📡 Live Observability & Telemetry (Prometheus + Audit Trends)")
