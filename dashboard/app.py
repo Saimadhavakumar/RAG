@@ -259,10 +259,17 @@ with tab_sandbox:
         "What is quantum entanglement and teleportation?",
     ]
     selected_sample = st.selectbox("Or choose a sample test query:", [""] + sample_questions)
+    if st.session_state.get("last_selected_sample") != selected_sample:
+        st.session_state["last_selected_sample"] = selected_sample
+        st.session_state["sandbox_query_input"] = selected_sample
+    elif "sandbox_query_input" not in st.session_state:
+        st.session_state["sandbox_query_input"] = ""
 
-    user_query = st.text_input("Enter your query:", value=selected_sample)
+    with st.form("rag_sandbox_form"):
+        user_query = st.text_input("Enter your query:", key="sandbox_query_input")
+        submitted_query = st.form_submit_button("Execute RAG Query", use_container_width=True)
 
-    if st.button("Execute RAG Query", use_container_width=True):
+    if submitted_query:
         if not user_query.strip():
             st.warning("Please enter a question.")
         else:

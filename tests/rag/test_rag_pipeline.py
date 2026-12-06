@@ -28,6 +28,17 @@ def test_generator_refusal_on_empty_context():
     assert len(response.sources) == 0
 
 
+def test_format_citations_on_newline():
+    from app.rag.generator import format_citations_on_newline
+
+    inline = "DOM stands for Document Object Model. [Source: WebTech.pdf, Page: 117]"
+    formatted = format_citations_on_newline(inline)
+    assert formatted == "DOM stands for Document Object Model.\n\n[Source: WebTech.pdf, Page: 117]"
+
+    bulleted = "Answer.\n- [Source: a.pdf, Page: 1]"
+    assert format_citations_on_newline(bulleted) == "Answer.\n- [Source: a.pdf, Page: 1]"
+
+
 def test_split_evaluations_and_separate_reports(tmp_path):
     from pathlib import Path
     from unittest.mock import patch
