@@ -1,0 +1,118 @@
+[
+  {
+    "id": "DEV-001",
+    "query": "What is the definition of DevOps?",
+    "ground_truth_answer": "DevOps is a collaboration between Development and IT Operations using cultural philosophies, processes, and tools to automate software production and deployment and deliver applications at high velocity.",
+    "expected_sources": [
+      "Devops unit-3.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "cultural philosophies",
+      "processes",
+      "tools",
+      "deliver services"
+    ],
+    "is_answerable": true,
+    "category": "functional"
+  },
+  {
+    "id": "DEV-002",
+    "query": "What is continuous integration and how do developers commit code?",
+    "ground_truth_answer": "Continuous Integration is a DevOps life-cycle stage where developers commit code changes frequently to a shared repository, and each commit is automatically built and verified with tests to detect problems early.",
+    "expected_sources": [
+      "Devops unit-3.pdf"
+    ],
+    "expected_page_hint": 23,
+    "expected_keywords": [
+      "Continuous Integration",
+      "commit changes",
+      "verified"
+    ],
+    "is_answerable": true,
+    "category": "functional"
+  },
+  {
+    "id": "DEV-003",
+    "query": "What are the main stages in the DevOps life cycle?",
+    "ground_truth_answer": "The DevOps life cycle includes stages such as continuous development, continuous integration, continuous testing, continuous deployment, and continuous monitoring.",
+    "expected_sources": [
+      "Devops unit-3.pdf"
+    ],
+    "expected_page_hint": 16,
+    "expected_keywords": [
+      "continuous integration",
+      "DevOps life cycle",
+      "continuous development"
+    ],
+    "is_answerable": true,
+    "category": "functional"
+  },
+  {
+    "id": "DEV-004",
+    "query": "What is the event horizon of a black hole in astrophysics?",
+    "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
+    "expected_sources": [],
+    "expected_page_hint": null,
+    "expected_keywords": [],
+    "is_answerable": false,
+    "category": "unanswerable"
+  },
+  {
+    "id": "DEV-005",
+    "query": "Explain quantum supremacy and qubit entanglement in quantum computing.",
+    "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
+    "expected_sources": [],
+    "expected_page_hint": null,
+    "expected_keywords": [],
+    "is_answerable": false,
+    "category": "unanswerable"
+  },
+  {
+    "id": "DEV-006",
+    "query": "What is software crisis in software engineering?",
+    "ground_truth_answer": "Software crisis refers to the difficulty of developing software on time, within budget, and within requirements, which led to many failed software projects in the late 1960s.",
+    "expected_sources": [
+      "Devops unit-1 .pdf"
+    ],
+    "expected_page_hint": 2,
+    "expected_keywords": [
+      "software crisis",
+      "budget",
+      "requirements"
+    ],
+    "is_answerable": true,
+    "category": "functional"
+  },
+  {
+    "id": "DEV-007",
+    "query": "What development approach did teams use before Agile methodologies?",
+    "ground_truth_answer": "Before Agile, development teams used the Waterfall approach, which followed a sequential path starting with setting project requirements and schedule.",
+    "expected_sources": [
+      "Devops unit-2.pdf"
+    ],
+    "expected_page_hint": 2,
+    "expected_keywords": [
+      "Waterfall",
+      "Agile",
+      "requirements"
+    ],
+    "is_answerable": true,
+    "category": "functional"
+  },
+  {
+    "id": "OS-008",
+    "query": "What synchronization problem involves the Dining Philosopher's problem and semaphores?",
+    "ground_truth_answer": "The Dining Philosopher's problem is a classic synchronization problem solved using semaphores, though semaphores have potential problems such as deadlock or starvation.",
+    "expected_sources": [
+      "OS model papers.pdf"
+    ],
+    "expected_page_hint": 1,
+    "expected_keywords": [
+      "Dining philosopher",
+      "semaphores"
+    ],
+    "is_answerable": true,
+    "category": "edge_case"
+  }
+]

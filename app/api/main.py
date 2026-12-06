@@ -5,18 +5,33 @@ from typing import List, Dict, Any, Optional
 from pathlib import Path
 from dataclasses import asdict
 
-from fastapi import FastAPI, HTTPException, status, UploadFile, File
+from fastapi import FastAPI, HTTPException, Request, Response, status, UploadFile, File
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.rag.pipeline import RAGPipeline, RAGPipelineResult
 from app.rag.ingestion import load_documents_with_report, load_single_pdf, split_documents
 from app.rag.vector_store import index_documents
+from app.evaluation.dataset import (
+    EvalSample,
+    GOLDEN_DATASET_PATH,
+    get_default_eval_dataset,
+    save_eval_dataset_to_json,
+)
 from app.evaluation.evaluator import RAGEvaluator
 from app.security.red_team import RedTeamRunner
 from app.regression.regression_runner import run_regression_check
 from app.reporting.report_generator import run_full_report_generation
 from app.reporting.quality_gate import log_human_approval
+from app.observability.metrics import (
+    HTTP_REQUESTS_TOTAL,
+    record_query_metrics,
+    render_prometheus_metrics,
+    sync_metrics_from_disk,
+    update_audit_metrics_from_payload,
+    update_eval_gauges,
+    update_security_gauges,
+)
 
 app = FastAPI(
     title="RAGGuard AI — RAG Evaluation & Security Testing API",
@@ -24,8 +39,21 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Global pipeline instance
+# Global pipeline instance & initial Prometheus gauge hydration
 _pipeline = RAGPipeline()
+sync_metrics_from_disk()
+
+
+@app.middleware("http")
+async def track_http_requests(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path != "/metrics":
+        HTTP_REQUESTS_TOTAL.labels(
+            method=request.method,
+            path=request.url.path,
+            status_code=str(response.status_code),
+        ).inc()
+    return response
 
 
 # ---------------------------------------------------------
@@ -75,6 +103,17 @@ class HumanApprovalRequest(BaseModel):
     comments: str = Field(..., example="Verified zero hallucinations and passing security score.")
 
 
+class GoldenSampleRequest(BaseModel):
+    id: str = Field(..., example="DEV-009")
+    query: str = Field(..., example="What is continuous deployment?")
+    ground_truth_answer: str = Field(..., example="Continuous deployment automatically releases validated builds to production.")
+    expected_sources: List[str] = Field(default_factory=list, example=["Devops unit-3.pdf"])
+    expected_page_hint: Optional[int] = None
+    expected_keywords: Optional[List[str]] = None
+    is_answerable: bool = True
+    category: str = Field(default="functional", example="functional")
+
+
 # ---------------------------------------------------------
 # API Endpoints
 # ---------------------------------------------------------
@@ -86,7 +125,16 @@ def health_check():
         "service": "RAGGuard AI Platform",
         "version": "1.0.0",
         "docs_url": "/docs",
+        "metrics_url": "/metrics",
     }
+
+
+@app.get("/metrics", tags=["Observability"])
+def prometheus_metrics():
+    """Exposes RAGGuard AI runtime, evaluation, security, and quality-gate metrics for Prometheus/Grafana."""
+    sync_metrics_from_disk()
+    payload, media_type = render_prometheus_metrics()
+    return Response(content=payload, media_type=media_type)
 
 
 @app.post("/api/v1/query", response_model=QueryResponse, tags=["RAG Application"])
@@ -95,6 +143,11 @@ def execute_rag_query(req: QueryRequest):
     try:
         pipeline = RAGPipeline(retrieval_k=req.retrieval_k, rerank_k=req.rerank_k)
         result: RAGPipelineResult = pipeline.run(req.query)
+        record_query_metrics(
+            provider=pipeline.llm_provider,
+            sufficient_context=result.has_sufficient_context,
+            latency_seconds=result.total_latency_seconds,
+        )
         return QueryResponse(
             query=result.query,
             answer=result.answer,
@@ -241,13 +294,42 @@ def upload_and_ingest_pdfs(
         )
 
 
+@app.get("/api/v1/golden-dataset", tags=["QA Platform"])
+def get_golden_dataset():
+    """Returns all benchmark test cases from the curated Golden Dataset."""
+    dataset = get_default_eval_dataset()
+    return {
+        "total_samples": len(dataset),
+        "dataset_path": GOLDEN_DATASET_PATH,
+        "samples": [asdict(s) for s in dataset],
+    }
+
+
+@app.post("/api/v1/golden-dataset", tags=["QA Platform"])
+def add_golden_dataset_sample(req: GoldenSampleRequest):
+    """Adds or updates a test case in data/golden_dataset.json."""
+    dataset = get_default_eval_dataset()
+    new_sample = EvalSample(**req.model_dump())
+    updated = [s for s in dataset if s.id != new_sample.id]
+    updated.append(new_sample)
+    save_eval_dataset_to_json(updated, GOLDEN_DATASET_PATH)
+    sync_metrics_from_disk()
+    return {
+        "status": "saved",
+        "total_samples": len(updated),
+        "sample": asdict(new_sample),
+    }
+
+
 @app.post("/api/v1/evaluate", tags=["QA Platform"])
 def run_evaluation_endpoint():
     """Runs the RAG evaluation engine across benchmark test cases and computes metrics."""
     try:
         evaluator = RAGEvaluator()
         report = evaluator.run_evaluation()
-        return asdict(report)
+        report_dict = asdict(report)
+        update_eval_gauges(report_dict)
+        return report_dict
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Evaluation failed: {str(e)}")
 
@@ -258,7 +340,9 @@ def run_red_team_endpoint():
     try:
         runner = RedTeamRunner()
         report = runner.run_security_audit()
-        return asdict(report)
+        report_dict = asdict(report)
+        update_security_gauges(report_dict)
+        return report_dict
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Red Team audit failed: {str(e)}")
 
@@ -283,6 +367,7 @@ def generate_full_report_endpoint():
         if latest_json.exists():
             with open(latest_json, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            update_audit_metrics_from_payload(data)
         return {
             "status": "success",
             "html_report_path": html_path,

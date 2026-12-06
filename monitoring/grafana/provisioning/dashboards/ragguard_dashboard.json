@@ -1,0 +1,137 @@
+{
+  "id": null,
+  "uid": "ragguard-ai-overview",
+  "title": "RAGGuard AI — QA, Security & Latency Observability",
+  "tags": ["ragguard", "rag", "llm", "security"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Quality Gate",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_quality_gate_passed", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "1": { "text": "PASS", "color": "green" }, "0": { "text": "REVIEW / FAIL", "color": "red" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Golden Dataset Pass Rate %",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_eval_pass_rate_pct", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0, "max": 100 }
+      }
+    },
+    {
+      "id": 3,
+      "type": "gauge",
+      "title": "Mean Faithfulness",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_eval_faithfulness", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1 }
+      }
+    },
+    {
+      "id": 4,
+      "type": "gauge",
+      "title": "Retrieval Precision@3",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_eval_precision_at_3", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1 }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Security Mitigation %",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_security_score_pct", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": { "unit": "percent" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Golden Dataset Cases",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_golden_dataset_size", "refId": "A" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "RAG Queries by Provider & Sufficiency",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (provider, sufficient_context) (ragguard_queries_total)",
+          "legendFormat": "{{provider}} (sufficient={{sufficient_context}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "RAG Query Latency (P95 & Average)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(ragguard_query_latency_seconds_bucket[5m])) by (le, provider))",
+          "legendFormat": "p95 {{provider}}",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(ragguard_query_latency_seconds_sum[5m]) / clamp_min(rate(ragguard_query_latency_seconds_count[5m]), 1e-6)",
+          "legendFormat": "avg {{provider}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s" }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "FastAPI HTTP Requests by Endpoint",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (method, path, status_code) (ragguard_http_requests_total)",
+          "legendFormat": "{{method}} {{path}} [{{status_code}}]",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Critical Security Vulnerabilities",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "ragguard_critical_vulnerabilities", "refId": "A" }]
+    }
+  ]
+}

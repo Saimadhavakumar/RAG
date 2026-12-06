@@ -10,5 +10,6 @@ python-dotenv
 pypdf
 fastapi
 uvicorn
+prometheus-client
 pytest
 streamlit

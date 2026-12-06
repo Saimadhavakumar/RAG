@@ -77,6 +77,43 @@ def test_web_reports_routes():
     assert missing_res.status_code == 404
 
 
+def test_prometheus_metrics_endpoint():
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    body = response.text
+    assert "ragguard_eval_pass_rate_pct" in body
+    assert "ragguard_golden_dataset_size" in body
+    assert "ragguard_quality_gate_passed" in body
+
+
+def test_golden_dataset_api(tmp_path):
+    from app.evaluation.dataset import get_default_eval_dataset, save_eval_dataset_to_json
+
+    get_res = client.get("/api/v1/golden-dataset")
+    assert get_res.status_code == 200
+    data = get_res.json()
+    assert data["total_samples"] >= 8
+    assert any(s["id"] == "DEV-001" for s in data["samples"])
+
+    temp_dataset = tmp_path / "golden_dataset.json"
+    save_eval_dataset_to_json(get_default_eval_dataset(), str(temp_dataset))
+    with patch("app.api.main.GOLDEN_DATASET_PATH", str(temp_dataset)), \
+         patch("app.api.main.save_eval_dataset_to_json", side_effect=lambda ds, _: save_eval_dataset_to_json(ds, str(temp_dataset))):
+        post_res = client.post(
+            "/api/v1/golden-dataset",
+            json={
+                "id": "TEST-999",
+                "query": "What is DevOps testing?",
+                "ground_truth_answer": "Automated continuous testing.",
+                "expected_sources": ["Devops unit-3.pdf"],
+                "is_answerable": True,
+                "category": "functional",
+            },
+        )
+    assert post_res.status_code == 200
+    assert post_res.json()["sample"]["id"] == "TEST-999"
+
+
 def test_ingest_missing_directory_returns_404(tmp_path):
     response = client.post("/api/v1/ingest", json={"directory": str(tmp_path / "missing")})
     assert response.status_code == 404

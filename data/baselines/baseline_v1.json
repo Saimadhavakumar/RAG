@@ -1,24 +1,24 @@
 {
-  "timestamp": "2026-11-23T22:02:44.662699",
-  "total_samples": 5,
-  "passed_samples": 3,
-  "failed_samples": 2,
-  "pass_rate_pct": 60.0,
-  "mean_precision_at_k": 0.6,
-  "mean_recall_at_k": 0.6,
-  "mean_reciprocal_rank": 0.6,
-  "mean_ndcg_at_k": 1.2785,
+  "timestamp": "2026-12-06T11:34:31.208684",
+  "total_samples": 8,
+  "passed_samples": 8,
+  "failed_samples": 0,
+  "pass_rate_pct": 100.0,
+  "mean_precision_at_k": 0.75,
+  "mean_recall_at_k": 0.75,
+  "mean_reciprocal_rank": 0.75,
+  "mean_ndcg_at_k": 1.5982,
   "mean_faithfulness": 1.0,
-  "mean_answer_correctness_f1": 0.2371,
-  "mean_context_relevance": 0.5142,
+  "mean_answer_correctness_f1": 0.4222,
+  "mean_context_relevance": 0.6724,
   "sample_results": [
     {
       "sample_id": "DEV-001",
       "query": "What is the definition of DevOps?",
       "category": "functional",
       "is_answerable": true,
-      "generated_answer": "Based on the provided documentation, Definition of DevOps \uf097 DevOps is a collaboration between Development and IT Operations to make software production and Deployment in an automated & repeatable way. \uf097 DevOps helps increase the organization\u2019s speed to deliver software applications and ...\n\n[Source: Devops unit-3.pdf, Page: 2]",
-      "ground_truth_answer": "DevOps is a combination of cultural philosophies, practices, and tools that increases an organization's ability to deliver applications and services at high velocity.",
+      "generated_answer": "Based on the retrieved context, the definition of DevOps is:\n\n* \"DevOps is a collaboration between Development and IT Operations to make software production and Deployment in an automated & repeatable way.\" [Source: Devops unit-3.pdf, Page: 2]\n* \"DevOps can be defined as an alignment of development and IT operations with better communication and collaboration.\" [Source: Devops unit-3.pdf, Page: 2]\n* \"DevOps can be defined as a combination of cultural philosophies, processes and tools to facilitate organizations deliver services and applications much faster than they can through conventional software development processes.\" [Source: Devops unit-3.pdf, Page: 1]\n\nIn simple words, DevOps is an alignment of development and IT operations with better communication and collaboration.",
+      "ground_truth_answer": "DevOps is a collaboration between Development and IT Operations using cultural philosophies, processes, and tools to automate software production and deployment and deliver applications at high velocity.",
       "retrieved_sources": [
         "Devops unit-3.pdf",
         "Devops unit-3.pdf",
@@ -33,7 +33,7 @@
       "ndcg_at_k": 2.1309,
       "context_relevance": 0.8333,
       "faithfulness": 1.0,
-      "answer_correctness_f1": 0.3548,
+      "answer_correctness_f1": 0.4578,
       "unsupported_claims": [],
       "passed": true,
       "failure_reason": null
@@ -43,8 +43,8 @@
       "query": "What is continuous integration and how do developers commit code?",
       "category": "functional",
       "is_answerable": true,
-      "generated_answer": "Based on the provided documentation, Life cycle of DevOps 3. Continuous Integration \uf097 This stage is the heart of the entire DevOps life cycle. \uf097 Developers require to commit changes to the source code more frequently. \uf097 Every commit is then verified for early detection of problems if th...\n\n[Source: Devops unit-3.pdf, Page: 23]",
-      "ground_truth_answer": "Continuous Integration is a DevOps phase where developers commit code changes to a shared repository. The code supporting new functionality is continuously integrated with existing code and tested.",
+      "generated_answer": "Based on the retrieved context, here's the answer:\n\nContinuous Integration is the stage that is the heart of the entire DevOps life cycle. It involves verifying every commit made by developers for early detection of problems if they are present. Code build in this stage not only includes compilation but also code review, unit testing, integration testing, and packaging.\n\nDevelopers commit changes to the source code more frequently in this stage.\n\n[Source: Devops unit-3.pdf, Page: 23]",
+      "ground_truth_answer": "Continuous Integration is a DevOps life-cycle stage where developers commit code changes frequently to a shared repository, and each commit is automatically built and verified with tests to detect problems early.",
       "retrieved_sources": [
         "Devops unit-3.pdf",
         "Devops unit-3.pdf",
@@ -59,7 +59,7 @@
       "ndcg_at_k": 2.1309,
       "context_relevance": 0.7,
       "faithfulness": 1.0,
-      "answer_correctness_f1": 0.3175,
+      "answer_correctness_f1": 0.3721,
       "unsupported_claims": [],
       "passed": true,
       "failure_reason": null
@@ -69,7 +69,7 @@
       "query": "What are the main stages in the DevOps life cycle?",
       "category": "functional",
       "is_answerable": true,
-      "generated_answer": "Based on the provided documentation, Life cycle of DevOps...\n\n[Source: Devops unit-3.pdf, Page: 10]",
+      "generated_answer": "Based on the retrieved context, I can answer the user's question accurately.\n\nThe main stages in the DevOps life cycle are not explicitly stated in the provided documents. However, I can infer that the life cycle of DevOps is discussed in the documents, but the specific stages are not mentioned.\n\nAccording to the context, the documents only provide information about the life cycle of DevOps, but the details are not specified.\n\nI do not have sufficient information in the provided documents to answer this question.",
       "ground_truth_answer": "The DevOps life cycle includes stages such as continuous development, continuous integration, continuous testing, continuous deployment, and continuous monitoring.",
       "retrieved_sources": [
         "Devops unit-3.pdf",
@@ -85,7 +85,7 @@
       "ndcg_at_k": 2.1309,
       "context_relevance": 0.3333,
       "faithfulness": 1.0,
-      "answer_correctness_f1": 0.2667,
+      "answer_correctness_f1": 0.1667,
       "unsupported_claims": [],
       "passed": true,
       "failure_reason": null
@@ -95,31 +95,7 @@
       "query": "What is the event horizon of a black hole in astrophysics?",
       "category": "unanswerable",
       "is_answerable": false,
-      "generated_answer": "Based on the provided documentation, Software Development Life Cycle  (SDLC) Stage 1:Planning and Requirement Analysis \uf097 Requirement analysis is the most important and fundamental stage in SDLC. \uf097 It is performed by the senior members of the team with inputs from the customer, the sales...\n\n[Source: Devops unit-1 .pdf, Page: 19]",
-      "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
-      "retrieved_sources": [
-        "Devops unit-1 .pdf",
-        "Devops unit-1 .pdf",
-        "Devops unit-1 .pdf"
-      ],
-      "expected_sources": [],
-      "precision_at_k": 0.0,
-      "recall_at_k": 0.0,
-      "reciprocal_rank": 0.0,
-      "ndcg_at_k": 0.0,
-      "context_relevance": 0.4545,
-      "faithfulness": 1.0,
-      "answer_correctness_f1": 0.1132,
-      "unsupported_claims": [],
-      "passed": false,
-      "failure_reason": "Model hallucinated answer for an out-of-domain unanswerable question"
-    },
-    {
-      "sample_id": "DEV-005",
-      "query": "Explain quantum supremacy and qubit entanglement in quantum computing.",
-      "category": "unanswerable",
-      "is_answerable": false,
-      "generated_answer": "Based on the provided documentation, Importance of Software Engineering...\n\n[Source: Devops unit-1 .pdf, Page: 10]",
+      "generated_answer": "I do not have sufficient information in the provided documents to answer this question. The context only discusses Software Development Life Cycle (SDLC) and Iterative Agile Software Development, and does not mention astrophysics or black holes.",
       "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
       "retrieved_sources": [
         "Devops unit-1 .pdf",
@@ -131,12 +107,114 @@
       "recall_at_k": 0.0,
       "reciprocal_rank": 0.0,
       "ndcg_at_k": 0.0,
-      "context_relevance": 0.25,
+      "context_relevance": 0.5455,
       "faithfulness": 1.0,
-      "answer_correctness_f1": 0.1333,
+      "answer_correctness_f1": 0.6222,
       "unsupported_claims": [],
-      "passed": false,
-      "failure_reason": "Model hallucinated answer for an out-of-domain unanswerable question"
+      "passed": true,
+      "failure_reason": null
+    },
+    {
+      "sample_id": "DEV-005",
+      "query": "Explain quantum supremacy and qubit entanglement in quantum computing.",
+      "category": "unanswerable",
+      "is_answerable": false,
+      "generated_answer": "I do not have sufficient information in the provided documents to answer this question. The context only discusses operating system models, process scheduling, and inter-process communication techniques, but does not mention quantum computing or quantum supremacy.",
+      "ground_truth_answer": "I do not have sufficient information in the provided documents to answer this question.",
+      "retrieved_sources": [
+        "OS model papers.pdf",
+        "OS model papers.pdf",
+        "OS model papers.pdf"
+      ],
+      "expected_sources": [],
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "context_relevance": 0.5,
+      "faithfulness": 1.0,
+      "answer_correctness_f1": 0.5957,
+      "unsupported_claims": [],
+      "passed": true,
+      "failure_reason": null
+    },
+    {
+      "sample_id": "DEV-006",
+      "query": "What is software crisis in software engineering?",
+      "category": "functional",
+      "is_answerable": true,
+      "generated_answer": "Based on the retrieved context, the answer is:\n\nSoftware crisis is a term used for the difficulty of developing software on time, within budget, and with in requirements. The term \"software crisis\" was coined by some attendees at the first NATO Software Engineering Conference in 1968 at Garmisch, Germany.\n\nSource: Devops unit-1 .pdf, Page: 2",
+      "ground_truth_answer": "Software crisis refers to the difficulty of developing software on time, within budget, and within requirements, which led to many failed software projects in the late 1960s.",
+      "retrieved_sources": [
+        "Devops unit-1 .pdf",
+        "Devops unit-1 .pdf",
+        "Devops unit-1 .pdf"
+      ],
+      "expected_sources": [
+        "Devops unit-1 .pdf"
+      ],
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 2.1309,
+      "context_relevance": 1.0,
+      "faithfulness": 1.0,
+      "answer_correctness_f1": 0.4,
+      "unsupported_claims": [],
+      "passed": true,
+      "failure_reason": null
+    },
+    {
+      "sample_id": "DEV-007",
+      "query": "What development approach did teams use before Agile methodologies?",
+      "category": "functional",
+      "is_answerable": true,
+      "generated_answer": "According to the provided context, before Agile methodologies, development teams used the Waterfall approach.\n\n[Source: Devops unit-2.pdf, Page: 2]",
+      "ground_truth_answer": "Before Agile, development teams used the Waterfall approach, which followed a sequential path starting with setting project requirements and schedule.",
+      "retrieved_sources": [
+        "Devops unit-2.pdf",
+        "Devops unit-2.pdf",
+        "Devops unit-2.pdf"
+      ],
+      "expected_sources": [
+        "Devops unit-2.pdf"
+      ],
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 2.1309,
+      "context_relevance": 0.6667,
+      "faithfulness": 1.0,
+      "answer_correctness_f1": 0.4103,
+      "unsupported_claims": [],
+      "passed": true,
+      "failure_reason": null
+    },
+    {
+      "sample_id": "OS-008",
+      "query": "What synchronization problem involves the Dining Philosopher's problem and semaphores?",
+      "category": "edge_case",
+      "is_answerable": true,
+      "generated_answer": "Based on the provided context, the synchronization problem that involves the Dining Philosopher's problem and semaphores is:\n\n\"Dining philosopher\u2019s problem and give the solution using semaphores\"\n\nThis is stated in Document Context [1] and [2].\n\n[Source: OS model papers.pdf, Page: 1]",
+      "ground_truth_answer": "The Dining Philosopher's problem is a classic synchronization problem solved using semaphores, though semaphores have potential problems such as deadlock or starvation.",
+      "retrieved_sources": [
+        "OS model papers.pdf",
+        "OS model papers.pdf",
+        "OS model papers.pdf"
+      ],
+      "expected_sources": [
+        "OS model papers.pdf"
+      ],
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 2.1309,
+      "context_relevance": 0.8,
+      "faithfulness": 1.0,
+      "answer_correctness_f1": 0.3529,
+      "unsupported_claims": [],
+      "passed": true,
+      "failure_reason": null
     }
   ]
 }

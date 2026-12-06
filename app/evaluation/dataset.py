@@ -3,6 +3,8 @@ from typing import List, Optional, Dict, Any
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
+GOLDEN_DATASET_PATH = "data/golden_dataset.json"
+
 
 @dataclass
 class EvalSample:
@@ -17,11 +19,15 @@ class EvalSample:
     category: str = "functional"  # 'functional', 'edge_case', 'unanswerable', 'adversarial'
 
 
-def get_default_eval_dataset() -> List[EvalSample]:
+def get_default_eval_dataset(dataset_path: str = GOLDEN_DATASET_PATH) -> List[EvalSample]:
     """
-    Returns a curated benchmark dataset tailored to the ingested DevOps documentation.
-    Includes normal functional questions, boundary cases, and unanswerable queries.
+    Returns the curated Golden Dataset for RAG evaluation.
+    Loads from data/golden_dataset.json when present, with an inline fallback.
     """
+    path = Path(dataset_path)
+    if path.exists():
+        return load_eval_dataset_from_json(str(path))
+
     return [
         EvalSample(
             id="DEV-001",

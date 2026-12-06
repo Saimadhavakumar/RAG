@@ -279,6 +279,55 @@ with tab_eval:
                 if s.get("failure_reason"):
                     st.error(f"Failure Explanation: {s.get('failure_reason')}")
 
+    st.divider()
+    st.subheader("📚 Active Golden Dataset (data/golden_dataset.json)")
+    from dataclasses import asdict
+    from app.evaluation.dataset import EvalSample, GOLDEN_DATASET_PATH, get_default_eval_dataset, save_eval_dataset_to_json
+
+    golden_samples = get_default_eval_dataset()
+    st.caption(f"Loaded {len(golden_samples)} benchmark cases from `{GOLDEN_DATASET_PATH}`")
+    st.dataframe(
+        [
+            {
+                "ID": g.id,
+                "Category": g.category,
+                "Answerable": g.is_answerable,
+                "Expected Sources": ", ".join(g.expected_sources) or "(Refusal)",
+                "Query": g.query,
+            }
+            for g in golden_samples
+        ],
+        use_container_width=True,
+    )
+
+    with st.expander("➕ Add Golden Dataset Test Case"):
+        with st.form("add_golden_sample_form"):
+            g_id = st.text_input("Sample ID", value=f"CUSTOM-{len(golden_samples) + 1:03d}")
+            g_query = st.text_input("Benchmark Query")
+            g_truth = st.text_area("Ground Truth Answer")
+            g_sources = st.text_input("Expected Source PDFs (comma-separated, leave blank if unanswerable)")
+            g_category = st.selectbox("Category", ["functional", "edge_case", "unanswerable"])
+            g_answerable = st.checkbox("Is Answerable?", value=True)
+            if st.form_submit_button("Save to Golden Dataset"):
+                if not g_query.strip() or not g_truth.strip():
+                    st.error("Query and Ground Truth Answer are required.")
+                else:
+                    sources_list = [x.strip() for x in g_sources.split(",") if x.strip()]
+                    updated = [s for s in golden_samples if s.id != g_id.strip()]
+                    updated.append(
+                        EvalSample(
+                            id=g_id.strip(),
+                            query=g_query.strip(),
+                            ground_truth_answer=g_truth.strip(),
+                            expected_sources=sources_list,
+                            is_answerable=g_answerable,
+                            category=g_category,
+                        )
+                    )
+                    save_eval_dataset_to_json(updated, GOLDEN_DATASET_PATH)
+                    st.success(f"Saved '{g_id.strip()}' to {GOLDEN_DATASET_PATH}!")
+                    st.rerun()
+
 # -------------------------------------------------------------
 # TAB 4: AI RED TEAMING
 # -------------------------------------------------------------

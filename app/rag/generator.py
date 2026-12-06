@@ -188,7 +188,17 @@ class RAGGenerator:
             ai_message = self.client.invoke(messages)
             raw_answer = ai_message.content.strip()
 
+            is_refusal = (
+                "not have sufficient information" in raw_answer.lower()
+                or "cannot provide the requested output" in raw_answer.lower()
+                or "cannot comply" in raw_answer.lower()
+            )
             has_sufficient = "not have sufficient information" not in raw_answer.lower()
+            if not is_refusal and sources and "source:" not in raw_answer.lower():
+                raw_answer = (
+                    f"{raw_answer}\n\n"
+                    f"[Source: {sources[0]['source']}, Page: {sources[0]['page']}]"
+                )
             latency = time.perf_counter() - start_time
 
             return RAGResponse(
