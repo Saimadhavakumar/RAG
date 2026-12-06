@@ -18,29 +18,90 @@ except ImportError:
     _HAS_PROMETHEUS = False
     CONTENT_TYPE_LATEST = "text/plain; version=0.0.4; charset=utf-8"
 
-    class _NoOpMetric:
-        def __init__(self, *args, **kwargs):
-            pass
+    class CollectorRegistry:  # type: ignore[no-redef]
+        def __init__(self):
+            self._metrics: List[Any] = []
+
+        def register(self, metric: Any) -> None:
+            self._metrics.append(metric)
+
+    class _FallbackMetric:
+        _metric_type = "gauge"
+
+        def __init__(self, name: str, documentation: str, labelnames=(), registry=None, **_kwargs):
+            self.name = name
+            self.documentation = documentation
+            self.labelnames = list(labelnames) if labelnames else []
+            self._values: Dict[tuple, float] = {}
+            self._counts: Dict[tuple, int] = {}
+            if registry is not None and hasattr(registry, "register"):
+                registry.register(self)
+
+        class _Bound:
+            def __init__(self, parent: "_FallbackMetric", key: tuple):
+                self._parent = parent
+                self._key = key
+
+            def inc(self, amount: float = 1.0) -> None:
+                self._parent._values[self._key] = self._parent._values.get(self._key, 0.0) + float(amount)
+
+            def set(self, value: float) -> None:
+                self._parent._values[self._key] = float(value)
+
+            def observe(self, value: float) -> None:
+                self._parent._values[self._key] = self._parent._values.get(self._key, 0.0) + float(value)
+                self._parent._counts[self._key] = self._parent._counts.get(self._key, 0) + 1
 
         def labels(self, *args, **kwargs):
-            return self
+            if args:
+                key = tuple(str(a) for a in args)
+            else:
+                key = tuple(str(kwargs.get(lbl, "")) for lbl in self.labelnames)
+            return self._Bound(self, key)
 
-        def inc(self, *args, **kwargs):
-            pass
+        def inc(self, amount: float = 1.0) -> None:
+            self._values[()] = self._values.get((), 0.0) + float(amount)
 
-        def observe(self, *args, **kwargs):
-            pass
+        def set(self, value: float) -> None:
+            self._values[()] = float(value)
 
-        def set(self, *args, **kwargs):
-            pass
+        def observe(self, value: float) -> None:
+            self._values[()] = self._values.get((), 0.0) + float(value)
+            self._counts[()] = self._counts.get((), 0) + 1
 
-    class CollectorRegistry:  # type: ignore[no-redef]
-        pass
+        def render_lines(self) -> List[str]:
+            lines = [
+                f"# HELP {self.name} {self.documentation}",
+                f"# TYPE {self.name} {self._metric_type}",
+            ]
+            items = self._values.items() if self._values else ([ ((), 0.0) ] if not self.labelnames else [])
+            for key, val in items:
+                lbl_str = ""
+                if self.labelnames and key:
+                    pairs = [f'{k}="{v}"' for k, v in zip(self.labelnames, key)]
+                    lbl_str = "{" + ",".join(pairs) + "}"
+                if self._metric_type == "histogram":
+                    cnt = self._counts.get(key, 0)
+                    lines.append(f"{self.name}_sum{lbl_str} {val}")
+                    lines.append(f"{self.name}_count{lbl_str} {cnt}")
+                else:
+                    lines.append(f"{self.name}{lbl_str} {val}")
+            return lines
 
-    Counter = Gauge = Histogram = _NoOpMetric  # type: ignore[assignment]
+    class Counter(_FallbackMetric):  # type: ignore[no-redef]
+        _metric_type = "counter"
 
-    def generate_latest(_registry):  # type: ignore[misc]
-        return b"# prometheus_client not installed in active Python environment\n"
+    class Gauge(_FallbackMetric):  # type: ignore[no-redef]
+        _metric_type = "gauge"
+
+    class Histogram(_FallbackMetric):  # type: ignore[no-redef]
+        _metric_type = "histogram"
+
+    def generate_latest(registry):  # type: ignore[misc]
+        lines: List[str] = []
+        for metric in getattr(registry, "_metrics", []):
+            lines.extend(metric.render_lines())
+        return ("\n".join(lines) + "\n").encode("utf-8")
 
 # Dedicated registry so reloads / tests never collide with global default metrics
 RAGGUARD_REGISTRY = CollectorRegistry()
