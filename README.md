@@ -61,7 +61,7 @@ graph TB
         RedTeam --> QualityGate
         RegressionEngine --> QualityGate
         
-        QualityGate -->|PASS / FAIL| ReportGen["Report Generator<br>(JSON + HTML Reports)"]
+        QualityGate -->|PASS / FAIL| ReportGen["Report Generator<br>(JSON + HTML + PDF Reports)"]
         QualityGate -->|NEEDS REVIEW| HumanAudit["Human Approval & Audit<br>(data/audit_log.json)"]
     end
 
@@ -180,6 +180,8 @@ flowchart TD
 | **AI Security Testing** | Ignored | **OWASP Top 10 Red Teaming** (Direct/indirect injections, jailbreaks) |
 | **Regression Tracking** | Manual spot-checking | **Golden Baseline Comparison** with metric delta degradation alerts |
 | **Build Gating** | None | **Automated Quality Gate** (`PASS`/`FAIL` blocking CI/CD pipelines) |
+| **QA Root-Cause Isolation** | Single pass/fail number | **Split QA Reports** (Retrieval, Generator Isolated, Red Team/Promptfoo, Combined E2E + Error Stage) |
+| **Report Export** | Console logs only | **HTML, JSON & Built-in PDF Reports** (One-click download in Streamlit & FastAPI) |
 | **Human in the Loop** | None | **Audit-logged remediation sign-offs** ([data/audit_log.json](file:///e:/RAGGUARD/data/audit_log.json)) |
 
 ---
@@ -192,8 +194,9 @@ flowchart TD
 - **LLM Generation:** Local **Ollama** (`llama3:latest`), OpenAI (`gpt-4o-mini`), Groq, or deterministic offline `mock` generator
 - **QA Automation:** Pytest (36 automated test cases)
 - **External Evaluation & Red Teaming:** [Promptfoo Test Suite Repository](https://github.com/Saimadhavakumar/Promptfoo) (Independent HTTP test harness)
-- **LLM Evaluation:** Curated Golden Dataset ([data/golden_dataset.json](file:///e:/RAGGUARD/data/golden_dataset.json)), custom IR metrics, token F1 correctness, claim-level Faithfulness scoring
-- **AI Security:** Real-time data leakage regex scanner, adversarial red team suite
+- **LLM Evaluation:** 50-question Curated Golden Dataset ([data/golden_dataset.json](file:///e:/RAGGUARD/data/golden_dataset.json)), custom IR metrics, keyword coverage, token F1 correctness, claim-level Faithfulness scoring, and QA root-cause attribution
+- **AI Security:** 10 OWASP LLM adversarial vectors, Promptfoo assertion matrix (with optional external `promptfoo_results.json` ingestion), and real-time data leakage regex scanner
+- **Reporting:** Separate HTML, JSON & pure-Python PDF reports ([app/reporting/pdf_exporter.py](file:///e:/RAGGUARD/app/reporting/pdf_exporter.py)) for Retrieval, Generator, Red Team/Promptfoo, and Combined E2E
 - **Observability:** Built-in Streamlit **Live Observability** tab (no Docker required) + Prometheus (`/metrics`) ([docker-compose.yml](file:///e:/RAGGUARD/docker-compose.yml))
 - **Backend & Delivery:** FastAPI, Uvicorn, Streamlit, GitHub Actions CI/CD
 
@@ -275,17 +278,18 @@ python -m app.regression.regression_runner
 ```
 
 ### Generate Full QA & Security Reports (Phases 13 & 14)
-Generates separate machine JSON and HTML visual reports for **Retrieval**, **Generator (Isolated)**, **Red Teaming / Promptfoo**, and **Combined (Retrieval + Generator)** with QA root-cause attribution, plus the unified overview:
+Generates separate machine JSON, HTML visual, and downloadable **PDF** reports for **Retrieval**, **Generator (Isolated)**, **Red Teaming / Promptfoo**, and **Combined (Retrieval + Generator)** with QA root-cause attribution, plus the unified overview:
 ```cmd
 python -m app.reporting.report_generator
 ```
-- Open [reports/latest_report.html](file:///e:/RAGGUARD/reports/latest_report.html) (or `latest_retrieval_report.html`, `latest_generator_report.html`, `latest_redteam_report.html`, `latest_combined_report.html`) locally, **or** start FastAPI (`uvicorn app.api.main:app --reload`) and view in your browser at:
-  - `http://127.0.0.1:8000/reports/latest` (unified overview HTML report)
-  - `http://127.0.0.1:8000/reports/retrieval` (Retrieval-only QA HTML report)
-  - `http://127.0.0.1:8000/reports/generator` (Generator-only isolated QA HTML report)
-  - `http://127.0.0.1:8000/reports/redteam` (Red Teaming & Promptfoo HTML report)
-  - `http://127.0.0.1:8000/reports/combined` (Combined Retrieval + Generator & root-cause HTML report)
-  - `http://127.0.0.1:8000/reports` (clickable list of all HTML & JSON reports)
+- **From Streamlit (`http://localhost:8501`):** Use **Export Reports as PDF** in the sidebar or the **Download PDF** button inside each report tab.
+- **From Disk or FastAPI (`uvicorn app.api.main:app --reload`):** Open [reports/latest_report.html](file:///e:/RAGGUARD/reports/latest_report.html) (or `latest_*.pdf`) locally, or view/download in your browser:
+  - `http://127.0.0.1:8000/reports/latest` / `http://127.0.0.1:8000/reports/latest/pdf` (Unified Overview)
+  - `http://127.0.0.1:8000/reports/retrieval` / `http://127.0.0.1:8000/reports/retrieval/pdf` (1. Retrieval QA Report)
+  - `http://127.0.0.1:8000/reports/generator` / `http://127.0.0.1:8000/reports/generator/pdf` (2. Generator Isolated QA Report)
+  - `http://127.0.0.1:8000/reports/redteam` / `http://127.0.0.1:8000/reports/redteam/pdf` (3. Red Teaming & Promptfoo Report)
+  - `http://127.0.0.1:8000/reports/combined` / `http://127.0.0.1:8000/reports/combined/pdf` (4. Combined Retrieval + Generator Report)
+  - `http://127.0.0.1:8000/reports` (clickable list of all HTML, JSON & PDF reports)
 
 ### Launch Interactive Streamlit Dashboard (Phase 16)
 ```cmd
@@ -310,19 +314,20 @@ uvicorn app.api.main:app --reload
 | `/api/v1/evaluate` | `POST` | Run RAG evaluation metrics across benchmark queries |
 | `/api/v1/red-team` | `POST` | Run adversarial prompt injection & data leakage audit |
 | `/api/v1/regression` | `POST` | Compare current run against Golden Baseline |
-| `/api/v1/reports/generate` | `POST` | Run full audit, quality gate, and save all JSON/HTML reports |
+| `/api/v1/reports/generate` | `POST` | Run full audit, quality gate, and save all JSON/HTML/PDF reports |
 | `/api/v1/reports/latest` | `GET` | Retrieve latest unified JSON report |
 | `/api/v1/reports/retrieval` | `GET` | Retrieve latest Retrieval-only QA JSON report |
 | `/api/v1/reports/generator` | `GET` | Retrieve latest Generator-only QA JSON report |
 | `/api/v1/reports/redteam` | `GET` | Retrieve latest Red Teaming & Promptfoo JSON report |
 | `/api/v1/reports/combined` | `GET` | Retrieve latest Combined (Retrieval + Generator) JSON report |
-| `/reports` | `GET` | Browse all generated HTML and JSON reports in the browser |
+| `/reports` | `GET` | Browse all generated HTML, JSON, and PDF reports in the browser |
 | `/reports/latest` | `GET` | View latest unified HTML report in the browser |
 | `/reports/retrieval` | `GET` | View latest Retrieval QA HTML report |
 | `/reports/generator` | `GET` | View latest Generator QA HTML report |
 | `/reports/redteam` | `GET` | View latest Red Teaming & Promptfoo HTML report |
 | `/reports/combined` | `GET` | View latest Combined (Retrieval + Generator) HTML report |
-| `/reports/{filename}` | `GET` | View or download a specific HTML or JSON report |
+| `/reports/{report_kind}/pdf` | `GET` | Download `latest`, `retrieval`, `generator`, `redteam`, or `combined` report as PDF |
+| `/reports/{filename}` | `GET` | View or download a specific HTML, JSON, or PDF report |
 | `/api/v1/human-approval` | `POST` | Record human sign-off in `data/audit_log.json` |
 
 ### Launch Prometheus Observability Stack (Optional)
