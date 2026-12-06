@@ -4,14 +4,43 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
-from prometheus_client import (
-    CollectorRegistry,
-    Counter,
-    Gauge,
-    Histogram,
-    generate_latest,
-    CONTENT_TYPE_LATEST,
-)
+try:
+    from prometheus_client import (
+        CollectorRegistry,
+        Counter,
+        Gauge,
+        Histogram,
+        generate_latest,
+        CONTENT_TYPE_LATEST,
+    )
+    _HAS_PROMETHEUS = True
+except ImportError:
+    _HAS_PROMETHEUS = False
+    CONTENT_TYPE_LATEST = "text/plain; version=0.0.4; charset=utf-8"
+
+    class _NoOpMetric:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def labels(self, *args, **kwargs):
+            return self
+
+        def inc(self, *args, **kwargs):
+            pass
+
+        def observe(self, *args, **kwargs):
+            pass
+
+        def set(self, *args, **kwargs):
+            pass
+
+    class CollectorRegistry:  # type: ignore[no-redef]
+        pass
+
+    Counter = Gauge = Histogram = _NoOpMetric  # type: ignore[assignment]
+
+    def generate_latest(_registry):  # type: ignore[misc]
+        return b"# prometheus_client not installed in active Python environment\n"
 
 # Dedicated registry so reloads / tests never collide with global default metrics
 RAGGUARD_REGISTRY = CollectorRegistry()
