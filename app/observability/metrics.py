@@ -1,6 +1,8 @@
 import json
+import threading
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, List, Optional
 
 from prometheus_client import (
     CollectorRegistry,
@@ -91,14 +93,94 @@ GOLDEN_DATASET_SIZE = Gauge(
 )
 
 
-def record_query_metrics(provider: str, sufficient_context: bool, latency_seconds: float) -> None:
-    """Records counter and latency histogram observations for a RAG query."""
+TELEMETRY_LOG_PATH = "data/telemetry_log.json"
+_TELEMETRY_LOCK = threading.Lock()
+
+
+def record_query_metrics(
+    provider: str,
+    sufficient_context: bool,
+    latency_seconds: float,
+    source: str = "api",
+    query: str = "",
+    faithfulness: Optional[float] = None,
+    telemetry_path: str = TELEMETRY_LOG_PATH,
+) -> None:
+    """Records Prometheus counters/histograms and appends to the rolling local telemetry log."""
     provider_label = (provider or "unknown").strip().lower()
     RAG_QUERIES_TOTAL.labels(
         provider=provider_label,
         sufficient_context=str(bool(sufficient_context)).lower(),
     ).inc()
     RAG_QUERY_LATENCY_SECONDS.labels(provider=provider_label).observe(max(0.0, float(latency_seconds)))
+
+    entry = {
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "source": source,
+        "provider": provider_label,
+        "sufficient_context": bool(sufficient_context),
+        "latency_seconds": round(max(0.0, float(latency_seconds)), 3),
+        "faithfulness": round(float(faithfulness), 4) if faithfulness is not None else None,
+        "query_preview": (query or "")[:80],
+    }
+    path = Path(telemetry_path)
+    with _TELEMETRY_LOCK:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            history: List[Dict[str, Any]] = []
+            if path.exists():
+                with open(path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, list):
+                    history = loaded
+            history.append(entry)
+            history = history[-200:]
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(history, f, indent=2)
+        except Exception:
+            pass
+
+
+def load_telemetry_log(telemetry_path: str = TELEMETRY_LOG_PATH) -> List[Dict[str, Any]]:
+    """Loads persisted query telemetry events for dashboard observability."""
+    path = Path(telemetry_path)
+    if not path.exists():
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def load_audit_history(reports_dir: str = "reports") -> List[Dict[str, Any]]:
+    """Loads chronological summary metrics across all saved JSON audit reports."""
+    rdir = Path(reports_dir)
+    if not rdir.exists():
+        return []
+    records: List[Dict[str, Any]] = []
+    for report_file in sorted(rdir.glob("ragguard_report_*.json")):
+        try:
+            with open(report_file, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+            eval_sum = payload.get("evaluation_summary", {})
+            sec_sum = payload.get("security_summary", {})
+            gate = payload.get("quality_gate", {})
+            ts = payload.get("execution_timestamp", report_file.stem)
+            records.append({
+                "run": report_file.stem.replace("ragguard_report_", ""),
+                "timestamp": ts[:19],
+                "quality_gate": gate.get("status", "UNKNOWN"),
+                "pass_rate_pct": float(eval_sum.get("pass_rate_pct", 0.0)),
+                "faithfulness": float(eval_sum.get("mean_faithfulness", 0.0)),
+                "precision_at_3": float(eval_sum.get("mean_precision_at_k", 0.0)),
+                "security_score_pct": float(sec_sum.get("security_score_pct", 0.0)),
+                "total_samples": int(eval_sum.get("total_samples", 0)),
+            })
+        except Exception:
+            continue
+    return records
 
 
 def update_eval_gauges(eval_summary: Dict[str, Any]) -> None:

@@ -4,7 +4,7 @@
 > An industry-grade platform to evaluate, test, monitor, and secure Retrieval-Augmented Generation (RAG) applications against retrieval failures, hallucinations, prompt injection attacks, sensitive data leakage, and regressions.
 
 [![Python Version](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python)](https://www.python.org/)
-[![Pytest Tests](https://img.shields.io/badge/Pytest-31%2F31%20Passed-success?logo=pytest)](https://docs.pytest.org/)
+[![Pytest Tests](https://img.shields.io/badge/Pytest-32%2F32%20Passed-success?logo=pytest)](https://docs.pytest.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-1.0.0-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit)](https://streamlit.io/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-orange)](https://www.trychroma.com/)
@@ -190,11 +190,11 @@ flowchart TD
 - **RAG & Vector Database:** LangChain, ChromaDB (thread-safe singleton initialization), `all-MiniLM-L6-v2` (Local CPU embeddings) / OpenAI `text-embedding-3-small`
 - **Reranker:** `sentence-transformers` Cross-Encoder (`ms-marco-MiniLM-L-6-v2`) / Cohere Rerank API
 - **LLM Generation:** Local **Ollama** (`llama3:latest`), OpenAI (`gpt-4o-mini`), Groq, or deterministic offline `mock` generator
-- **QA Automation:** Pytest (31 automated test cases)
+- **QA Automation:** Pytest (32 automated test cases)
 - **External Evaluation & Red Teaming:** [Promptfoo Test Suite Repository](https://github.com/Saimadhavakumar/Promptfoo) (Independent HTTP test harness)
 - **LLM Evaluation:** Curated Golden Dataset ([data/golden_dataset.json](file:///e:/RAGGUARD/data/golden_dataset.json)), custom IR metrics, token F1 correctness, claim-level Faithfulness scoring
 - **AI Security:** Real-time data leakage regex scanner, adversarial red team suite
-- **Observability:** Prometheus (`/metrics`) + auto-provisioned Grafana Dashboard ([docker-compose.yml](file:///e:/RAGGUARD/docker-compose.yml))
+- **Observability:** Built-in Streamlit **Live Observability** tab (no Docker required) + Prometheus (`/metrics`) & auto-provisioned Grafana Dashboard ([docker-compose.yml](file:///e:/RAGGUARD/docker-compose.yml))
 - **Backend & Delivery:** FastAPI, Uvicorn, Streamlit, GitHub Actions CI/CD
 
 ---
@@ -251,7 +251,7 @@ RAGGuard supports recursive PDF loading, per-file error isolation (corrupt/image
 
 ## 🧪 Execution & Verification Commands
 
-### Run Full Pytest Test Suite (31 Tests)
+### Run Full Pytest Test Suite (32 Tests)
 ```cmd
 pytest
 ```

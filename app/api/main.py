@@ -144,9 +144,11 @@ def execute_rag_query(req: QueryRequest):
         pipeline = RAGPipeline(retrieval_k=req.retrieval_k, rerank_k=req.rerank_k)
         result: RAGPipelineResult = pipeline.run(req.query)
         record_query_metrics(
-            provider=pipeline.llm_provider,
+            provider=result.model_used or pipeline.llm_provider,
             sufficient_context=result.has_sufficient_context,
             latency_seconds=result.total_latency_seconds,
+            source="fastapi",
+            query=req.query,
         )
         return QueryResponse(
             query=result.query,

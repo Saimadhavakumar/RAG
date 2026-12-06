@@ -13,6 +13,13 @@ from app.rag.pipeline import RAGPipeline
 from app.reporting.report_generator import run_full_report_generation
 from app.reporting.quality_gate import log_human_approval, AUDIT_LOG_PATH
 from app.evaluation.metrics import calculate_faithfulness
+from app.observability.metrics import (
+    load_audit_history,
+    load_telemetry_log,
+    record_query_metrics,
+    render_prometheus_metrics,
+    sync_metrics_from_disk,
+)
 
 st.set_page_config(
     page_title="RAGGuard AI — QA & Security Dashboard",
@@ -137,12 +144,13 @@ latest_data = load_latest_report()
 st.title("🛡️ RAGGuard AI Dashboard")
 st.markdown("Automated RAG Evaluation, Quality Gates, AI Red Teaming, and Regression Intelligence.")
 
-tab_overview, tab_sandbox, tab_eval, tab_security, tab_regression, tab_audit = st.tabs([
+tab_overview, tab_sandbox, tab_eval, tab_security, tab_regression, tab_observability, tab_audit = st.tabs([
     "📊 Overview & Quality Gate",
     "🔍 Live RAG Sandbox",
     "📈 Evaluation Metrics",
     "🚨 AI Red Teaming",
     "📉 Regression Tracking",
+    "📡 Live Observability",
     "✍️ Human Approval & Audit",
 ])
 
@@ -232,6 +240,15 @@ with tab_sandbox:
                 # Real-time Faithfulness calculation
                 context_str = "\n".join(c.content for c in result.reranked_chunks)
                 faith_score, unsupported = calculate_faithfulness(result.answer, context_str)
+
+                record_query_metrics(
+                    provider=result.model_used,
+                    sufficient_context=result.has_sufficient_context,
+                    latency_seconds=result.total_latency_seconds,
+                    source="streamlit",
+                    query=user_query,
+                    faithfulness=faith_score,
+                )
 
                 c1, c2, c3 = st.columns(3)
                 c1.metric("Latency", f"{result.total_latency_seconds}s")
@@ -372,7 +389,117 @@ with tab_regression:
             st.write(f"- **{metric}:** `{sign}{delta}`")
 
 # -------------------------------------------------------------
-# TAB 6: HUMAN APPROVAL & AUDIT LOG
+# TAB 6: LIVE OBSERVABILITY (BUILT-IN GRAFANA-STYLE TELEMETRY)
+# -------------------------------------------------------------
+with tab_observability:
+    st.subheader("📡 Live Observability & Telemetry (Prometheus + Audit Trends)")
+    st.caption("Real-time RAG query metrics, historical QA/Security trends, and Prometheus `/metrics` inspection — zero Docker required.")
+
+    telemetry_events = load_telemetry_log()
+    audit_history = load_audit_history()
+
+    # Top KPI Bar
+    total_queries = len(telemetry_events)
+    latencies = [float(e.get("latency_seconds", 0.0)) for e in telemetry_events]
+    avg_latency = round(sum(latencies) / total_queries, 3) if total_queries else 0.0
+    sorted_lat = sorted(latencies)
+    p95_idx = max(0, int(0.95 * (len(sorted_lat) - 1))) if sorted_lat else 0
+    p95_latency = round(sorted_lat[p95_idx], 3) if sorted_lat else 0.0
+    sufficient_cnt = sum(1 for e in telemetry_events if e.get("sufficient_context"))
+    sufficiency_pct = round((sufficient_cnt / total_queries) * 100, 1) if total_queries else 0.0
+
+    latest_gate = latest_data.get("quality_gate", {}).get("status", "N/A") if latest_data else "N/A"
+    latest_pass = latest_data.get("evaluation_summary", {}).get("pass_rate_pct", 0.0) if latest_data else 0.0
+    latest_sec = latest_data.get("security_summary", {}).get("security_score_pct", 0.0) if latest_data else 0.0
+
+    k1, k2, k3, k4, k5, k6 = st.columns(6)
+    k1.metric("Quality Gate", latest_gate)
+    k2.metric("Pass Rate", f"{latest_pass}%")
+    k3.metric("Security Score", f"{latest_sec}%")
+    k4.metric("Queries Logged", total_queries)
+    k5.metric("Avg / P95 Latency", f"{avg_latency}s / {p95_latency}s")
+    k6.metric("Grounded Answers", f"{sufficiency_pct}%")
+
+    st.divider()
+
+    # Audit History Trend Charts
+    st.subheader("QA & Security Audit Trends Across Runs")
+    if audit_history:
+        col_left, col_right = st.columns(2)
+        with col_left:
+            st.markdown("**Pass Rate % & Security Mitigation %**")
+            rate_chart_data = {
+                "Run": [r["run"] for r in audit_history],
+                "Pass Rate %": [r["pass_rate_pct"] for r in audit_history],
+                "Security Score %": [r["security_score_pct"] for r in audit_history],
+            }
+            st.line_chart(rate_chart_data, x="Run", y=["Pass Rate %", "Security Score %"])
+
+        with col_right:
+            st.markdown("**Mean Faithfulness & Retrieval Precision@3**")
+            quality_chart_data = {
+                "Run": [r["run"] for r in audit_history],
+                "Faithfulness": [r["faithfulness"] for r in audit_history],
+                "Precision@3": [r["precision_at_3"] for r in audit_history],
+            }
+            st.line_chart(quality_chart_data, x="Run", y=["Faithfulness", "Precision@3"])
+
+        with st.expander("View Historical Audit Runs Table"):
+            st.dataframe(audit_history, use_container_width=True)
+    else:
+        st.info("No historical audit reports found yet. Click 'Run Full QA & Security Audit' in the sidebar.")
+
+    st.divider()
+
+    # Live Query Telemetry Charts
+    st.subheader("Live RAG Query Telemetry (FastAPI + Streamlit)")
+    if telemetry_events:
+        q_left, q_right = st.columns(2)
+        with q_left:
+            st.markdown("**Recent Query Latency (seconds)**")
+            recent = telemetry_events[-30:]
+            lat_chart = {
+                "Query #": [f"#{i + 1}" for i in range(len(recent))],
+                "Latency (s)": [e.get("latency_seconds", 0.0) for e in recent],
+            }
+            st.bar_chart(lat_chart, x="Query #", y="Latency (s)")
+
+        with q_right:
+            st.markdown("**Queries by Provider / Model**")
+            provider_counts = {}
+            for e in telemetry_events:
+                prov = e.get("provider", "unknown")
+                provider_counts[prov] = provider_counts.get(prov, 0) + 1
+            prov_chart = {
+                "Provider": list(provider_counts.keys()),
+                "Queries": list(provider_counts.values()),
+            }
+            st.bar_chart(prov_chart, x="Provider", y="Queries")
+
+        st.markdown("**Recent Query Log (Latest 20)**")
+        st.dataframe(list(reversed(telemetry_events[-20:])), use_container_width=True)
+    else:
+        st.info("No live queries logged yet. Run a query in the Live RAG Sandbox tab or via FastAPI `/api/v1/query` to populate live charts.")
+
+    with st.expander("🔍 Live Prometheus `/metrics` Exposition Inspector"):
+        raw_metrics = None
+        scrape_source = "Local Process Registry"
+        try:
+            import urllib.request
+            with urllib.request.urlopen("http://127.0.0.1:8000/metrics", timeout=2) as resp:
+                raw_metrics = resp.read().decode("utf-8")
+                scrape_source = "FastAPI Live Endpoint (http://127.0.0.1:8000/metrics)"
+        except Exception:
+            sync_metrics_from_disk()
+            raw_bytes, _ = render_prometheus_metrics()
+            raw_metrics = raw_bytes.decode("utf-8")
+        st.caption(f"Source: {scrape_source}")
+        rag_lines = [line for line in raw_metrics.splitlines() if line.startswith("ragguard_")]
+        st.code("\n".join(rag_lines) or raw_metrics, language="text")
+
+
+# -------------------------------------------------------------
+# TAB 7: HUMAN APPROVAL & AUDIT LOG
 # -------------------------------------------------------------
 with tab_audit:
     st.subheader("Human-in-the-Loop Remediation Approval (Part 13)")

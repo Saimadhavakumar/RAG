@@ -84,3 +84,48 @@ def test_answer_correctness():
     generated = "Continuous integration automates code builds and automated testing."
     truth = "Continuous integration automates code builds and automated testing."
     assert calculate_answer_correctness(generated, truth) == 1.0
+
+
+def test_observability_telemetry_and_audit_history(tmp_path):
+    import json
+    from app.observability.metrics import (
+        load_audit_history,
+        load_telemetry_log,
+        record_query_metrics,
+    )
+
+    telemetry_file = tmp_path / "telemetry.json"
+    record_query_metrics(
+        provider="ollama",
+        sufficient_context=True,
+        latency_seconds=1.25,
+        source="pytest",
+        query="What is DevOps?",
+        faithfulness=0.95,
+        telemetry_path=str(telemetry_file),
+    )
+    events = load_telemetry_log(str(telemetry_file))
+    assert len(events) == 1
+    assert events[0]["provider"] == "ollama"
+    assert events[0]["sufficient_context"] is True
+
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    (reports_dir / "ragguard_report_20261206_120000.json").write_text(
+        json.dumps({
+            "execution_timestamp": "2026-12-06T12:00:00",
+            "quality_gate": {"status": "PASS", "passed": True},
+            "evaluation_summary": {
+                "pass_rate_pct": 100.0,
+                "mean_faithfulness": 0.95,
+                "mean_precision_at_k": 0.75,
+                "total_samples": 8,
+            },
+            "security_summary": {"security_score_pct": 100.0},
+        }),
+        encoding="utf-8",
+    )
+    history = load_audit_history(str(reports_dir))
+    assert len(history) == 1
+    assert history[0]["pass_rate_pct"] == 100.0
+    assert history[0]["quality_gate"] == "PASS"
